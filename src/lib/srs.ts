@@ -38,7 +38,9 @@ export function addCard(key: string) {
 /** Grade an answer. */
 export function grade(key: string, rating: Grade) {
   setState((s) => {
-    const prev = s.cards[key] ?? fromCard(createEmptyCard(new Date()));
+    // Only items that were taught get scheduled; practice on others doesn't fill the review queue.
+    if (!s.cards[key]) return;
+    const prev = s.cards[key];
     const next = scheduler.next(toCard(prev), new Date(), rating).card;
     const out = fromCard(next, prev);
     out.seen = prev.seen + 1;

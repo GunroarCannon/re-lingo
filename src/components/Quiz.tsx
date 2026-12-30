@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import type { LangId } from '../content/types';
 import { indexPack, itemAudio, itemEmoji, itemMeaning, itemSpeech, itemText, stripRuby, type Item } from '../lib/packs';
 import type { SayOpts } from '../lib/audio';
-import { say } from '../lib/audio';
+import { say, soundSource } from '../lib/audio';
+import { focus } from '../lib/focus';
 import { sfx } from '../lib/sfx';
 import { grade, Rating } from '../lib/srs';
 import { getState, useSettings } from '../lib/store';
-import { Btn, RecordCompare, shuffle, SpeakBtn, Sprite, TText } from './ui';
+import { Btn, RecordCompare, Ruby, shuffle, SpeakBtn, Sprite, TText } from './ui';
 import { Mascot } from './Mascot';
 
 export type QuizMode = 'listen' | 'read' | 'recall' | 'speak' | 'kana' | 'kanaSound' | 'kanjiMeaning' | 'kanjiReading';
@@ -26,23 +27,39 @@ export function romajiOf(it: Item): string | undefined {
   return undefined;
 }
 
-/** Pick a sensible quiz mode for an item. */
+/** Pick a sensible quiz mode for an item. Speaking is the most common mode. */
 export function pickMode(lang: LangId, it: Item, stage: number): QuizMode {
-  if (it.kind === 'k') return Math.random() < 0.5 ? 'kana' : 'kanaSound';
-  if (it.kind === 'j') return stage % 2 ? 'kanjiReading' : 'kanjiMeaning';
-  const r = Math.random();
-  if (lang === 'ig') {
-    // Igbo course trains the ear first.
-    if (r < 0.5) return 'listen';
-    if (r < 0.7) return 'recall';
-    if (r < 0.85) return 'speak';
-    return 'read';
+  const src = soundSource(sayOpts(lang, it));
+  const audible = src !== 'none';
+  const real = src === 'native' || src === 'bank';
+  const f = focus(lang);
+  if (it.kind === 'k') return audible && Math.random() < 0.5 ? 'kanaSound' : 'kana';
+  if (it.kind === 'j') return f.kanji || stage % 2 ? 'kanjiReading' : 'kanjiMeaning';
+  // weights: [listen, speak, recall, read]
+  let w: number[];
+  if (!audible) w = [0, 0.45, 0.3, 0.25];
+  else if (lang === 'ig') w = real ? [0.45, 0.35, 0.12, 0.08] : [0.15, 0.45, 0.25, 0.15];
+  else w = [0.25, 0.4, 0.2, 0.15];
+  if (f.listen && audible) w[0] += 0.2;
+  if (f.speak) w[1] += 0.25;
+  if (f.reading) w[3] += 0.15;
+  const total = w.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  const modes: QuizMode[] = ['listen', 'speak', 'recall', 'read'];
+  for (let i = 0; i < 4; i++) {
+    if ((r -= w[i]) <= 0) return modes[i];
   }
-  if (r < 0.35) return 'listen';
-  if (r < 0.6) return 'read';
-  if (r < 0.8) return 'recall';
   return 'speak';
 }
+
+const toks = (s: string) =>
+  new Set(
+    s
+      .toLowerCase()
+      .split(/\s*[/,;()]\s*/)
+      .map((t) => t.replace(/[.!?'"“”]/g, '').trim())
+      .filter((t) => t.length > 1),
+  );
 
 interface Opt {
   label: string;
@@ -54,8 +71,15 @@ interface Opt {
 
 function distractors(lang: LangId, it: Item, n: number): Item[] {
   const idx = indexPack(lang);
+  const mine = toks(itemMeaning(it));
+  // Leave out options that would also be right (same spelling, or a shared meaning like "thank you").
   const pool = [...idx.items.values()].filter(
-    (o) => o.kind === it.kind && o.key !== it.key && stripRuby(itemText(o)) !== stripRuby(itemText(it)) && itemMeaning(o) !== itemMeaning(it),
+    (o) =>
+      o.kind === it.kind &&
+      o.key !== it.key &&
+      stripRuby(itemText(o)) !== stripRuby(itemText(it)) &&
+      itemMeaning(o) !== itemMeaning(it) &&
+      ![...toks(itemMeaning(o))].some((t) => mine.has(t)),
   );
   // Prefer items the learner has seen and items with a shared tag.
   const seen = getState().cards;
@@ -128,6 +152,7 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
             <div className="q-instr">{st.hintMode === 'target' ? (lang === 'ig' ? 'Gee ntị' : '聞いて') : 'Listen. What does it mean?'}</div>
             <SpeakBtn opts={so} auto size="lg" />
             {answered && <TText lang={lang} text={itemText(item)} romaji={romajiOf(item)} center />}
+            {answered && lang === 'ig' && item.kind === 'w' && item.data.reading && <div className="tone-reading">tones: {item.data.reading}</div>}
           </div>
         );
       case 'read':
@@ -233,7 +258,7 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
             >
               {o.emoji && mode !== 'recall' && <Sprite emoji={o.emoji} size={34} />}
               <span className={`opt-label ${mode === 'recall' || mode === 'kanaSound' || mode === 'kanjiReading' ? `lang-${lang}` : ''}`}>
-                {mode === 'recall' ? stripRuby(o.label) : o.label}
+                {mode === 'recall' ? <Ruby lang={lang} text={o.label} /> : o.label}
                 {o.sub && <small>{o.sub}</small>}
               </span>
             </motion.button>
@@ -250,6 +275,12 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
                 {item.kind === 'k' && <div className="hint">{item.data.mnemonic}</div>}
                 {item.kind === 'j' && <div className="hint">{item.data.mnemonic}</div>}
               </div>
+            </div>
+          )}
+          {(item.kind === 'w' || item.kind === 'p') && (
+            <div className="say-back">
+              <div className="q-instr">🎤 Say it back</div>
+              <RecordCompare model={so} compact />
             </div>
           )}
           <Btn big kind={opts[picked].correct ? 'good' : 'primary'} onClick={() => onAnswer(opts[picked].correct)}>

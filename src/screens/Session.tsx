@@ -7,18 +7,21 @@ import { Mascot, type Mood } from '../components/Mascot';
 import { LearnCard, pickMode, QuizCard, sayOpts, romajiOf, type QuizMode } from '../components/Quiz';
 import { ReadingPlayer, StoryPlayer } from '../components/Story';
 import { Bar, Btn, IconBtn, Pop, RecordCompare, SpeakBtn, TimerRing, TText } from '../components/ui';
-import { stopAll } from '../lib/audio';
-import { indexPack, itemMeaning, itemText, type Item } from '../lib/packs';
+import { say, soundSource, stopAll } from '../lib/audio';
+import { focus } from '../lib/focus';
+import { indexPack, itemAudio, itemMeaning, itemText, type Item } from '../lib/packs';
 import { sfx } from '../lib/sfx';
 import { addCard, dueKeys } from '../lib/srs';
 import { getState, liveStreak, logStudy, setState, today, useStore } from '../lib/store';
+import { AkwaGame } from './Practice';
+import { lastDone, markDone, syncUnit } from '../lib/progress';
 
 type StepId = 'review' | 'learn' | 'shadow' | 'chat' | 'story' | 'checkin';
 const STEPS: { id: StepId; label: string; icon: string; share: number; why: string }[] = [
   { id: 'review', label: 'Warm-up review', icon: '🔁', share: 0.2, why: 'Pulling words back from memory, right before you would forget them, is what makes them stick.' },
   { id: 'learn', label: 'New words', icon: '✨', share: 0.22, why: 'A few new items at a time, each heard, said aloud and tested straight away.' },
   { id: 'shadow', label: 'Listen & shadow', icon: '🎧', share: 0.18, why: 'Listen first, then speak along with the voice. Copy the melody before the words.' },
-  { id: 'chat', label: 'Chat', icon: '💬', share: 0.22, why: 'Use what you know in a real exchange. Pick a reply, then say it out loud.' },
+  { id: 'chat', label: 'Chat', icon: '💬', share: 0.22, why: 'Use what you know in a real exchange. Say your reply out loud.' },
   { id: 'story', label: 'Story time', icon: '📖', share: 0.13, why: 'Lots of easy, understandable input: the engine of fluency.' },
   { id: 'checkin', label: 'Check-in', icon: '✅', share: 0.05, why: 'Notice how it went, so the next session can aim at what felt hard.' },
 ];
@@ -30,19 +33,51 @@ interface Stats {
   learned: number;
 }
 
+interface SavedSession {
+  date: string;
+  lang: LangId;
+  stepIdx: number;
+  elapsed: number;
+  stats: Stats;
+  logged: number; // minutes already written to the daily log
+}
+const SKEY = 'relingo.session';
+const loadSaved = (lang: LangId): SavedSession | null => {
+  try {
+    const s = JSON.parse(localStorage.getItem(SKEY) ?? 'null') as SavedSession | null;
+    return s && s.date === today() && s.lang === lang && s.stepIdx < STEPS.length - 1 ? s : null;
+  } catch {
+    return null;
+  }
+};
+export const hasResumable = (lang: LangId) => !!loadSaved(lang);
+
+/** Steps that have nothing to do right now are skipped. */
+function stepEmpty(id: StepId, lang: LangId): boolean {
+  if (id === 'review') return dueKeys(lang).length === 0 && getState().progress[lang].introduced.filter((k) => !k.includes(':g:')).length === 0;
+  if (id === 'shadow') return shadowLines(lang).length === 0;
+  return false;
+}
+
 export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) {
   const minutes = useStore((s) => s.settings.sessionMinutes);
   const totalSec = minutes * 60;
+  const [saved] = useState(() => loadSaved(lang));
   const [stepIdx, setStepIdx] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [stepStart, setStepStart] = useState(0);
   const [paused, setPaused] = useState(false);
   const [stats, setStats] = useState<Stats>({ correct: 0, total: 0, xp: 0, learned: 0 });
   const [intro, setIntro] = useState(true);
+  const logged = useRef(0);
+  const [f] = useState(() => focus(lang));
   const step = STEPS[stepIdx];
-  const budget = step.share * totalSec;
+  // The time left is shared among the remaining parts, so a skipped part gives its time to the rest.
+  const restShare = STEPS.slice(stepIdx).reduce((a, s) => a + s.share, 0);
+  const budget = Math.max(45, ((totalSec - stepStart) * step.share) / restShare);
   const stepLeft = Math.max(0, budget - (elapsed - stepStart));
   const timeUp = stepLeft <= 0 && step.id !== 'checkin';
+  const allUp = elapsed >= totalSec && step.id !== 'checkin';
 
   useEffect(() => {
     if (paused || intro) return;
@@ -57,14 +92,68 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
     if (timeUp) sfx.tick();
   }, [timeUp]);
 
+  // Save progress so closing the app doesn't lose the session or the day's minutes.
+  useEffect(() => {
+    if (intro) return;
+    const s: SavedSession = { date: today(), lang, stepIdx, elapsed, stats, logged: logged.current };
+    try {
+      localStorage.setItem(SKEY, JSON.stringify(s));
+    } catch {
+      /* ignore */
+    }
+  }, [intro, lang, stepIdx, elapsed, stats]);
+  useEffect(() => {
+    const flush = () => {
+      if (intro) return;
+      const m = Math.floor(elapsed / 60) - logged.current;
+      if (m > 0) {
+        logStudy(m, 0);
+        logged.current += m;
+        try {
+          localStorage.setItem(SKEY, JSON.stringify({ date: today(), lang, stepIdx, elapsed, stats, logged: logged.current }));
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+    const vis = () => document.visibilityState === 'hidden' && flush();
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', vis);
+    };
+  }, [intro, elapsed, lang, stepIdx, stats]);
+
   const add = (d: Partial<Stats>) =>
     setStats((s) => ({ correct: s.correct + (d.correct ?? 0), total: s.total + (d.total ?? 0), xp: s.xp + (d.xp ?? 0), learned: s.learned + (d.learned ?? 0) }));
 
+  const goTo = (i: number) => {
+    let n = Math.min(STEPS.length - 1, i);
+    while (n < STEPS.length - 1 && stepEmpty(STEPS[n].id, lang)) n++;
+    setStepIdx(n);
+    setStepStart(elapsed);
+  };
   const next = () => {
     stopAll();
     sfx.whoosh();
-    setStepIdx((i) => Math.min(STEPS.length - 1, i + 1));
-    setStepStart(elapsed);
+    goTo(stepIdx + 1);
+  };
+  const begin = (resume: boolean) => {
+    sfx.level();
+    if (resume && saved) {
+      setElapsed(saved.elapsed);
+      setStats(saved.stats);
+      logged.current = saved.logged;
+      setStepStart(saved.elapsed);
+      setStepIdx(saved.stepIdx);
+    } else {
+      logged.current = 0;
+      let n = 0;
+      while (n < STEPS.length - 1 && stepEmpty(STEPS[n].id, lang)) n++;
+      setStepIdx(n);
+    }
+    setIntro(false);
   };
 
   if (intro) {
@@ -73,25 +162,34 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
         <div className="session-intro">
           <Mascot mood="cheer" size={120} />
           <h1>{minutes} minutes. Let’s go!</h1>
+          {f.reasons.length > 0 && <div className="note">From your last check-ins, today leans on {f.reasons.join(', ')}.</div>}
           <div className="plan">
-            {STEPS.map((s, i) => (
-              <motion.div key={s.id} className="plan-step" initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.08 }}>
-                <span className="plan-icon">{s.icon}</span>
-                <div>
-                  <b>
-                    {s.label} <small>· {Math.max(1, Math.round(s.share * minutes))} min</small>
-                  </b>
-                  <div className="hint">{s.why}</div>
-                </div>
-              </motion.div>
-            ))}
+            {STEPS.map((s, i) => {
+              const empty = stepEmpty(s.id, lang) && s.id !== 'checkin';
+              return (
+                <motion.div key={s.id} className={`plan-step ${empty ? 'skip' : ''}`} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.08 }}>
+                  <span className="plan-icon">{s.icon}</span>
+                  <div>
+                    <b>
+                      {s.label} <small>· {empty ? 'nothing yet, skipped' : `${Math.max(1, Math.round(s.share * minutes))} min`}</small>
+                    </b>
+                    <div className="hint">{s.why}</div>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
+          {saved && (
+            <Btn big kind="gold" onClick={() => begin(true)}>
+              ↻ Resume today’s session ({Math.floor(saved.elapsed / 60)} min in)
+            </Btn>
+          )}
           <div className="row gap center">
             <Btn kind="ghost" onClick={onExit}>
               Not now
             </Btn>
-            <Btn big onClick={() => (sfx.level(), setIntro(false))}>
-              Start ▶
+            <Btn big onClick={() => begin(false)}>
+              {saved ? 'Start fresh ▶' : 'Start ▶'}
             </Btn>
           </div>
         </div>
@@ -99,19 +197,24 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
     );
   }
 
+  const quit = () => {
+    if (confirm('End this session early? Your progress so far is saved.')) {
+      stopAll();
+      const m = Math.round(elapsed / 60) - logged.current;
+      if (elapsed > 60) logStudy(Math.max(0, m), stats.xp);
+      try {
+        localStorage.removeItem(SKEY);
+      } catch {
+        /* ignore */
+      }
+      onExit();
+    }
+  };
+
   return (
     <div className="screen session">
       <div className="session-bar">
-        <IconBtn
-          label="Quit session"
-          onClick={() => {
-            if (confirm('End this session early? Your progress so far is saved.')) {
-              stopAll();
-              if (elapsed > 60) logStudy(Math.round(elapsed / 60), stats.xp);
-              onExit();
-            }
-          }}
-        >
+        <IconBtn label="Quit session" onClick={quit}>
           ✕
         </IconBtn>
         <div className="steps-track">
@@ -121,38 +224,69 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
             </div>
           ))}
         </div>
-        <button className="timer-btn" onClick={() => setPaused(!paused)} title={paused ? 'Resume' : 'Pause'}>
-          <TimerRing total={totalSec} left={Math.max(0, totalSec - elapsed)} size={58} label={paused ? 'paused' : undefined} />
+        <button className="timer-btn" onClick={() => setPaused(!paused)} title={paused ? 'Resume' : 'Pause'} aria-label={paused ? 'Resume timer' : 'Pause timer'}>
+          <TimerRing total={totalSec} left={Math.max(0, totalSec - elapsed)} size={58} label={paused ? 'paused' : '⏸'} />
         </button>
       </div>
       <div className="step-head">
         <span className="step-icon">{step.icon}</span>
         <b>{step.label}</b>
-        {step.id !== 'checkin' && <span className={`step-time ${timeUp ? 'up' : ''}`}>{timeUp ? 'time’s up, finish this one' : `${Math.ceil(stepLeft / 60)} min`}</span>}
+        {step.id !== 'checkin' && (
+          <>
+            <span className={`step-time ${timeUp ? 'up' : ''}`}>{timeUp ? 'time’s up' : `${Math.ceil(stepLeft / 60)} min`}</span>
+            <button className="chip small" onClick={next}>
+              Skip →
+            </button>
+          </>
+        )}
       </div>
       <AnimatePresence>
-        {timeUp && (
-          <motion.div className="timeup" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}>
-            ⏱ Time for this part is up.
-            <Btn kind="gold" onClick={next}>
-              Next part →
+        {allUp ? (
+          <motion.div key="all" className="timeup gold" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}>
+            🎉 {minutes} minutes done! Finish this bit, or wrap up now.
+            <Btn kind="gold" onClick={() => (stopAll(), setStepIdx(STEPS.length - 1))}>
+              Check in →
             </Btn>
           </motion.div>
+        ) : (
+          timeUp && (
+            <motion.div key="step" className="timeup" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}>
+              ⏱ Time for this part is up.
+              <Btn kind="gold" onClick={next}>
+                Next part →
+              </Btn>
+            </motion.div>
+          )
         )}
       </AnimatePresence>
       <div className="step-body">
-        {step.id === 'review' && <ReviewStep lang={lang} onStats={add} onDone={next} timeUp={timeUp} />}
-        {step.id === 'learn' && <LearnStep lang={lang} onStats={add} onDone={next} timeUp={timeUp} />}
+        {step.id === 'review' && <ReviewStep lang={lang} onStats={add} onDone={next} />}
+        {step.id === 'learn' && <LearnStep lang={lang} onStats={add} onDone={next} />}
         {step.id === 'shadow' && <ShadowStep lang={lang} onStats={add} onDone={next} />}
         {step.id === 'chat' && <ChatStep lang={lang} onStats={add} onDone={next} />}
         {step.id === 'story' && <StoryStep lang={lang} onStats={add} onDone={next} />}
-        {step.id === 'checkin' && <CheckinStep lang={lang} stats={stats} minutes={Math.max(1, Math.round(elapsed / 60))} onExit={onExit} />}
+        {step.id === 'checkin' && (
+          <CheckinStep
+            lang={lang}
+            stats={stats}
+            minutes={Math.max(1, Math.round(elapsed / 60))}
+            alreadyLogged={logged.current}
+            onExit={() => {
+              try {
+                localStorage.removeItem(SKEY);
+              } catch {
+                /* ignore */
+              }
+              onExit();
+            }}
+          />
+        )}
       </div>
     </div>
   );
 }
 
-type StepProps = { lang: LangId; onStats: (d: Partial<Stats>) => void; onDone: () => void; timeUp?: boolean };
+type StepProps = { lang: LangId; onStats: (d: Partial<Stats>) => void; onDone: () => void };
 
 function Empty({ text, onDone, mood = 'happy' }: { text: string; onDone: () => void; mood?: Mood }) {
   return (
@@ -171,7 +305,8 @@ function Empty({ text, onDone, mood = 'happy' }: { text: string; onDone: () => v
 function ReviewStep({ lang, onStats, onDone }: StepProps) {
   const idx = indexPack(lang);
   const queue = useMemo(() => {
-    let keys = dueKeys(lang).slice(0, 24);
+    const cap = focus(lang).memory ? 34 : 24;
+    let keys = dueKeys(lang).slice(0, cap);
     if (keys.length < 6) {
       const intro = getState().progress[lang].introduced.filter((k) => idx.items.has(k));
       const extra = intro.slice(-12).filter((k) => !keys.includes(k));
@@ -210,43 +345,35 @@ function ReviewStep({ lang, onStats, onDone }: StepProps) {
 
 // ---------- Learn ----------
 
-/** Items to teach next, advancing units when one is exhausted. */
-export function nextNewItems(lang: LangId, n: number): Item[] {
+/**
+ * Items to teach next. Stays inside one unit and mixes at most 3 kana with words and phrases,
+ * so Japanese sessions have something to say and shadow from day one.
+ */
+export function nextNewItems(lang: LangId, n: number): { unit: number; items: Item[] } {
   const idx = indexPack(lang);
   const prog = getState().progress[lang];
   const known = new Set(prog.introduced);
-  const out: Item[] = [];
-  for (let u = prog.unit; u < idx.pack.units.length && out.length < n; u++) {
-    for (const k of idx.unitItems.get(idx.pack.units[u].id) ?? []) {
-      if (!known.has(k)) out.push(idx.items.get(k)!);
-      if (out.length >= n) break;
-    }
-    if (out.length) break; // stay inside one unit per session
+  for (let u = Math.min(prog.unit, idx.pack.units.length - 1); u < idx.pack.units.length; u++) {
+    const pend = (idx.unitItems.get(idx.pack.units[u].id) ?? []).filter((k) => !known.has(k));
+    if (!pend.length) continue;
+    const kana = pend.filter((k) => k.includes(':k:'));
+    const other = pend.filter((k) => !k.includes(':k:'));
+    let pick = [...kana.slice(0, Math.min(3, n)), ...other].slice(0, n);
+    if (pick.length < n) pick = [...pick, ...kana.slice(3, 3 + n - pick.length)];
+    // keep the teaching order: kana, then words, kanji, phrases
+    const order = new Map(pend.map((k, i) => [k, i]));
+    pick.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
+    return { unit: u, items: pick.map((k) => idx.items.get(k)!) };
   }
-  return out;
-}
-
-export function syncUnit(lang: LangId) {
-  const idx = indexPack(lang);
-  setState((s) => {
-    const p = s.progress[lang];
-    const known = new Set(p.introduced);
-    while (p.unit < idx.pack.units.length - 1) {
-      const u = idx.pack.units[p.unit];
-      const keys = idx.unitItems.get(u.id) ?? [];
-      const allItems = keys.every((k) => known.has(k));
-      const extrasDone = (!u.dialogue || p.doneDialogues.includes(u.dialogue)) && (!u.story || p.doneStories.includes(u.story) || (!!u.reading && p.doneReadings.includes(u.reading)));
-      if (allItems && extrasDone) p.unit += 1;
-      else break;
-    }
-  });
+  return { unit: idx.pack.units.length, items: [] };
 }
 
 function LearnStep({ lang, onStats, onDone }: StepProps) {
   const idx = indexPack(lang);
-  const per = useStore((s) => s.settings.newPerSession);
-  const [items] = useState(() => nextNewItems(lang, per));
-  const unit = idx.pack.units[getState().progress[lang].unit];
+  const per0 = useStore((s) => s.settings.newPerSession);
+  const per = focus(lang).memory ? Math.max(3, per0 - 2) : per0;
+  const [{ unit: unitIdx, items }] = useState(() => nextNewItems(lang, per));
+  const unit = idx.pack.units[unitIdx];
   const grammar = useMemo(() => {
     const seen = new Set(getState().progress[lang].introduced);
     const gid = (unit?.grammar ?? []).find((g) => !seen.has(`${lang}:g:${g}`));
@@ -266,7 +393,7 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
     return (
       <Pop k="goal">
         <div className="learn">
-          <div className="badge-new">UNIT {getState().progress[lang].unit + 1}</div>
+          <div className="badge-new">UNIT {unitIdx + 1}</div>
           <h2>{unit.title}</h2>
           <div className="goal">🎯 {unit.goal}</div>
           <div className="hint">{items.length} new things today.</div>
@@ -338,7 +465,7 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
           <QuizCard
             lang={lang}
             item={it}
-            mode={it.kind === 'k' ? 'kana' : it.kind === 'j' ? 'kanjiMeaning' : lang === 'ig' ? 'listen' : 'recall'}
+            mode={it.kind === 'k' ? 'kana' : it.kind === 'j' ? 'kanjiMeaning' : lang === 'ig' && soundSource(sayOpts(lang, it)) !== 'none' ? 'listen' : 'recall'}
             onAnswer={(ok) => {
               onStats({ correct: ok ? 1 : 0, total: 1, xp: ok ? 10 : 2 });
               finishItem();
@@ -359,28 +486,68 @@ const SHADOW_PHASES = [
   { t: 'Record & compare', d: 'Say it on your own, then hear the model and you back to back.' },
 ];
 
-function ShadowStep({ lang, onStats, onDone }: StepProps) {
+const SHKEY = 'relingo.shadowedAt';
+const shadowedAt = (): Record<string, number> => {
+  try {
+    return JSON.parse(localStorage.getItem(SHKEY) ?? '{}');
+  } catch {
+    return {};
+  }
+};
+
+/** Lines to shadow: learned phrases, plus native recordings at your level, least recently shadowed first. */
+export function shadowLines(lang: LangId): Item[] {
   const idx = indexPack(lang);
-  const lines = useMemo(() => {
-    const prog = getState().progress[lang];
-    const phrases = prog.introduced.filter((k) => k.includes(':p:')).map((k) => idx.items.get(k)!).filter(Boolean);
-    // Prefer native audio, then the most recent phrases.
-    const native = phrases.filter((p) => p.kind === 'p' && p.data.audio);
-    const pool = [...native.slice(-2), ...phrases.slice(-4).reverse()].filter((v, i, a) => a.indexOf(v) === i);
-    if (pool.length < 2) {
-      // Early on: shadow words instead.
-      const words = prog.introduced.filter((k) => k.includes(':w:') || k.includes(':p:')).map((k) => idx.items.get(k)!).filter(Boolean);
-      return words.slice(-3);
-    }
-    return pool.slice(0, 3);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const prog = getState().progress[lang];
+  const level = idx.pack.units[Math.min(prog.unit, idx.pack.units.length - 1)]?.level ?? 1;
+  const intro = new Set(prog.introduced);
+  const seen = shadowedAt();
+  const pool = new Map<string, Item>();
+  for (const it of idx.items.values()) {
+    if (it.kind !== 'p' && it.kind !== 'w') continue;
+    const learned = intro.has(it.key);
+    const native = !!itemAudio(it) && it.data.level <= level + 1;
+    if (it.kind === 'p' && (learned || native)) pool.set(it.key, it);
+    if (it.kind === 'w' && native && it.data.term.length > 3) pool.set(it.key, it);
+  }
+  let lines = [...pool.values()];
+  if (lines.length < 2) {
+    lines = [...lines, ...prog.introduced.filter((k) => k.includes(':w:')).map((k) => idx.items.get(k)!).filter(Boolean)];
+  }
+  const src = (it: Item) => soundSource(sayOpts(lang, it));
+  lines = lines.filter((it) => src(it) !== 'none');
+  const score = (it: Item) => (seen[it.key] ?? 0) - (src(it) === 'native' || src(it) === 'bank' ? 3 * 86400000 : 0);
+  return lines.sort((a, b) => score(a) - score(b));
+}
+
+function ShadowStep({ lang, onStats, onDone }: StepProps) {
+  const f = useState(() => focus(lang))[0];
+  const lines = useMemo(() => shadowLines(lang).slice(0, f.listen ? 4 : 3), [lang, f.listen]);
+  const [tones, setTones] = useState(lang === 'ig' && f.tones);
   const [li, setLi] = useState(0);
   const [ph, setPh] = useState(0);
+  const [looping, setLooping] = useState(false);
+  if (tones)
+    return (
+      <div className="shadow">
+        <h3>Tone ear round</h3>
+        <div className="hint">You said tones felt hard, so here are a few akwa words first. Cloth, bed or crying?</div>
+        <AkwaGame rounds={4} onDone={(r) => (onStats({ xp: r * 5, correct: r, total: 4 }), setTones(false))} />
+      </div>
+    );
   if (!lines.length) return <Empty text="Learn a few phrases first, then we’ll shadow them." onDone={onDone} />;
   if (li >= lines.length) return <Empty text="Great shadowing. Your mouth is learning the music of the language." onDone={onDone} mood="cheer" />;
   const it = lines[li];
   const so = sayOpts(lang, it);
+  const loop3 = async () => {
+    if (looping) return;
+    setLooping(true);
+    for (let i = 0; i < 3; i++) {
+      await say(so);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    setLooping(false);
+  };
   return (
     <Pop k={it.key + ph}>
       <div className="shadow">
@@ -400,6 +567,11 @@ function ShadowStep({ lang, onStats, onDone }: StepProps) {
           <TText lang={lang} text={itemText(it)} romaji={romajiOf(it)} meaning={itemMeaning(it)} size="lg" center />
         )}
         <SpeakBtn opts={so} auto size="lg" />
+        {ph === 2 && (
+          <Btn kind="soft" disabled={looping} onClick={loop3}>
+            {looping ? '🔁 Speak along now…' : '🔁 Play 3 times with gaps'}
+          </Btn>
+        )}
         {ph === 3 && <RecordCompare model={so} />}
         <Btn
           big
@@ -407,6 +579,11 @@ function ShadowStep({ lang, onStats, onDone }: StepProps) {
             if (ph < 3) setPh(ph + 1);
             else {
               onStats({ xp: 10 });
+              try {
+                localStorage.setItem(SHKEY, JSON.stringify({ ...shadowedAt(), [it.key]: Date.now() }));
+              } catch {
+                /* ignore */
+              }
               setPh(0);
               setLi(li + 1);
             }
@@ -427,30 +604,37 @@ function pickDialogue(lang: LangId) {
   const units = idx.pack.units;
   for (let u = 0; u <= prog.unit && u < units.length; u++) {
     const d = units[u].dialogue;
-    if (d && !prog.doneDialogues.includes(d)) return idx.dialogues.get(d);
+    if (d && !prog.doneDialogues.includes(d)) return { d: idx.dialogues.get(d), replay: false };
   }
-  // all current ones done: replay one at or below level
-  const level = units[prog.unit]?.level ?? 1;
-  const pool = idx.pack.dialogues.filter((d) => d.level <= level + 1);
-  return pool[Math.floor(Math.random() * pool.length)] ?? idx.pack.dialogues[0];
+  // all current ones done: replay the least recently done at or below your level
+  const level = units[Math.min(prog.unit, units.length - 1)]?.level ?? 1;
+  const ld = lastDone();
+  const pool = idx.pack.dialogues.filter((d) => d.level <= level).sort((a, b) => (ld[a.id] ?? 0) - (ld[b.id] ?? 0));
+  return { d: pool[0] ?? idx.pack.dialogues[0], replay: true };
 }
 
 function ChatStep({ lang, onStats, onDone }: StepProps) {
-  const [d] = useState(() => pickDialogue(lang));
+  const [{ d, replay }] = useState(() => pickDialogue(lang));
+  const [f] = useState(() => focus(lang));
   if (!d) return <Empty text="No chat here yet." onDone={onDone} />;
   return (
-    <ChatPlayer
-      lang={lang}
-      dialogue={d}
-      onDone={(sc) => {
-        onStats({ xp: 20 + sc.right * 5, correct: sc.right, total: sc.tries });
-        setState((s) => {
-          if (!s.progress[lang].doneDialogues.includes(d.id)) s.progress[lang].doneDialogues.push(d.id);
-        });
-        syncUnit(lang);
-        onDone();
-      }}
-    />
+    <>
+      {replay && <div className="hint center">Replay: this time try saying each reply before you see the options.</div>}
+      <ChatPlayer
+        lang={lang}
+        dialogue={d}
+        speakFirst={replay || f.speak}
+        onDone={(sc) => {
+          onStats({ xp: 20 + sc.right * 5, correct: sc.right, total: sc.tries });
+          markDone(d.id);
+          setState((s) => {
+            if (!s.progress[lang].doneDialogues.includes(d.id)) s.progress[lang].doneDialogues.push(d.id);
+          });
+          syncUnit(lang);
+          onDone();
+        }}
+      />
+    </>
   );
 }
 
@@ -465,10 +649,13 @@ function pickStoryOrReading(lang: LangId): { kind: 'story'; id: string } | { kin
     if (un.story && !prog.doneStories.includes(un.story)) return { kind: 'story', id: un.story };
     if (un.reading && !prog.doneReadings.includes(un.reading)) return { kind: 'reading', id: un.reading };
   }
-  const level = units[prog.unit]?.level ?? 1;
-  const stories = idx.pack.stories.filter((s) => s.level <= level + 1);
-  if (stories.length) return { kind: 'story', id: stories[Math.floor(Math.random() * stories.length)].id };
-  return null;
+  const level = units[Math.min(prog.unit, units.length - 1)]?.level ?? 1;
+  const ld = lastDone();
+  const pool = [
+    ...idx.pack.stories.filter((s) => s.level <= level).map((s) => ({ kind: 'story' as const, id: s.id })),
+    ...idx.pack.readings.filter((r) => r.level <= Math.ceil(level / 2)).map((r) => ({ kind: 'reading' as const, id: r.id })),
+  ].sort((a, b) => (ld[a.id] ?? 0) - (ld[b.id] ?? 0));
+  return pool[0] ?? (idx.pack.stories[0] ? { kind: 'story', id: idx.pack.stories[0].id } : null);
 }
 
 function StoryStep({ lang, onStats, onDone }: StepProps) {
@@ -477,6 +664,7 @@ function StoryStep({ lang, onStats, onDone }: StepProps) {
   if (!pick) return <Empty text="No story yet." onDone={onDone} />;
   const finish = (right: number, total: number) => {
     onStats({ xp: 15 + right * 5, correct: right, total });
+    markDone(pick.id);
     setState((s) => {
       const p = s.progress[lang];
       if (pick.kind === 'story' && !p.doneStories.includes(pick.id)) p.doneStories.push(pick.id);
@@ -498,20 +686,23 @@ const MOODS = [
   { v: 4, e: '😃', t: 'Good' },
   { v: 5, e: '🤩', t: 'Great' },
 ];
-const HARD = ['Hearing it', 'Speaking', 'Remembering words', 'Reading', 'Tones / pitch', 'Kanji', 'Grammar', 'Nothing!'];
+const HARD: Record<LangId, string[]> = {
+  ig: ['Hearing it', 'Speaking', 'Remembering words', 'Tones / pitch', 'Reading', 'Grammar', 'Nothing!'],
+  ja: ['Hearing it', 'Speaking', 'Remembering words', 'Reading', 'Kanji', 'Pitch accent', 'Grammar', 'Nothing!'],
+};
 
-function CheckinStep({ lang, stats, minutes, onExit }: { lang: LangId; stats: Stats; minutes: number; onExit: () => void }) {
+function CheckinStep({ lang, stats, minutes, alreadyLogged, onExit }: { lang: LangId; stats: Stats; minutes: number; alreadyLogged: number; onExit: () => void }) {
   const [mood, setMood] = useState(0);
   const [hard, setHard] = useState<string[]>([]);
   const [note, setNote] = useState('');
   const [saved, setSaved] = useState(false);
   const fired = useRef(false);
-  const streakBefore = useStore((s) => liveStreak(s));
+  const [streakBefore] = useState(() => liveStreak(getState()));
   const acc = stats.total ? Math.round((stats.correct / stats.total) * 100) : 100;
 
   const save = () => {
     if (saved) return;
-    logStudy(minutes, stats.xp + 25);
+    logStudy(Math.max(0, minutes - alreadyLogged), stats.xp + 25);
     setState((s) => {
       s.checkins.push({ date: today(), at: Date.now(), lang, minutes, mood, hard, note, xp: stats.xp + 25, correct: stats.correct, total: stats.total });
       if (s.checkins.length > 400) s.checkins = s.checkins.slice(-400);
@@ -578,7 +769,7 @@ function CheckinStep({ lang, stats, minutes, onExit }: { lang: LangId; stats: St
       </div>
       <h3>What felt hard?</h3>
       <div className="chips">
-        {HARD.map((h) => (
+        {HARD[lang].map((h) => (
           <button key={h} className={`chip ${hard.includes(h) ? 'on' : ''}`} onClick={() => setHard(hard.includes(h) ? hard.filter((x) => x !== h) : [...hard, h])}>
             {h}
           </button>

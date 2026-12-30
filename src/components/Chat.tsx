@@ -5,7 +5,7 @@ import { say } from '../lib/audio';
 import { sfx } from '../lib/sfx';
 import { useSettings } from '../lib/store';
 import { canRecognize, recognize, similarity } from '../lib/speech';
-import { rubyToKana } from '../lib/packs';
+import { lineOpts, rubyToKana } from '../lib/packs';
 import { Btn, RecordCompare, SpeakBtn, Sprite, TText } from './ui';
 import { Mascot } from './Mascot';
 
@@ -14,7 +14,17 @@ interface Line {
   node: Pick<DialogueNode, 'text' | 'reading' | 'romaji' | 'meaning'>;
 }
 
-export function ChatPlayer({ lang, dialogue, onDone }: { lang: LangId; dialogue: Dialogue; onDone: (score: { right: number; tries: number }) => void }) {
+export function ChatPlayer({
+  lang,
+  dialogue,
+  onDone,
+  speakFirst = false,
+}: {
+  lang: LangId;
+  dialogue: Dialogue;
+  onDone: (score: { right: number; tries: number }) => void;
+  speakFirst?: boolean;
+}) {
   const st = useSettings();
   const [nodeId, setNodeId] = useState(dialogue.start);
   const [log, setLog] = useState<Line[]>([]);
@@ -24,7 +34,11 @@ export function ChatPlayer({ lang, dialogue, onDone }: { lang: LangId; dialogue:
   const [score, setScore] = useState({ right: 0, tries: 0 });
   const [heard, setHeard] = useState<{ text: string; score: number } | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const [sf, setSf] = useState(speakFirst);
+  const [spoke, setSpoke] = useState(false); // speak-first: learner has tried before seeing options
+  const [listening, setListening] = useState(false);
   const node = dialogue.nodes[nodeId];
+  useEffect(() => setSpoke(false), [nodeId]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -40,7 +54,7 @@ export function ChatPlayer({ lang, dialogue, onDone }: { lang: LangId; dialogue:
       setTyping(false);
       setLog((l) => [...l, { who: 'npc', node }]);
       sfx.pop();
-      await say({ lang, text: node.text, speech: node.reading ?? rubyToKana(node.text) });
+      await say(lineOpts(lang, node.text, node.reading));
       if (cancelled) return;
       if (node.end || !node.next) return;
       window.setTimeout(() => !cancelled && setNodeId(node.next!), 400);
@@ -67,6 +81,16 @@ export function ChatPlayer({ lang, dialogue, onDone }: { lang: LangId; dialogue:
     } else {
       sfx.bad();
       setWrong({ i, fb: c.feedback });
+      // Some wrong replies have their own reaction written into the chat: play it, then come back.
+      const correct = node.choices!.find((x) => x.correct);
+      const react = dialogue.nodes[c.next];
+      if (react && react.speaker === 'npc' && c.next !== correct?.next) {
+        window.setTimeout(() => {
+          setLog((l) => [...l, { who: 'you', node: c }]);
+          setWrong(null);
+          setNodeId(c.next);
+        }, 1400);
+      }
     }
   };
 
@@ -80,8 +104,13 @@ export function ChatPlayer({ lang, dialogue, onDone }: { lang: LangId; dialogue:
   };
 
   const listenMe = async (target: { text: string; reading?: string }) => {
+    if (listening) return;
+    setListening(true);
     const r = recognize('ja-JP');
+    const t = window.setTimeout(() => r.stop(), 6000);
     const res = await r.promise;
+    window.clearTimeout(t);
+    setListening(false);
     const s = similarity(res, [rubyToKana(target.text), target.reading ?? '']);
     setHeard({ text: res[0] ?? '(nothing heard)', score: s });
     if (s > 0.6) sfx.good();
@@ -91,10 +120,13 @@ export function ChatPlayer({ lang, dialogue, onDone }: { lang: LangId; dialogue:
     <div className="chat">
       <div className="chat-top">
         <Sprite emoji={dialogue.scene} size={40} />
-        <div>
+        <div className="grow">
           <b>{dialogue.title}</b>
           <div className="hint">{dialogue.intro}</div>
         </div>
+        <button className={`chip small ${sf ? 'on' : ''}`} onClick={() => setSf(!sf)} title="Say each reply before seeing the options">
+          🎤 Speak first
+        </button>
       </div>
       <div className="chat-log">
         {log.map((l, i) => (
@@ -109,7 +141,7 @@ export function ChatPlayer({ lang, dialogue, onDone }: { lang: LangId; dialogue:
             <div className={`bubble ${l.who}`}>
               {l.who === 'npc' && <div className="bubble-name">{dialogue.npc.name}</div>}
               <TText lang={lang} text={l.node.text} romaji={l.node.romaji} meaning={l.node.meaning} size="sm" />
-              <SpeakBtn opts={{ lang, text: l.node.text, speech: l.node.reading ?? rubyToKana(l.node.text) }} size="sm" slowToo />
+              <SpeakBtn opts={lineOpts(lang, l.node.text, l.node.reading)} size="sm" slowToo />
             </div>
             {l.who === 'you' && <Mascot mood="happy" size={40} />}
           </motion.div>
@@ -128,15 +160,25 @@ export function ChatPlayer({ lang, dialogue, onDone }: { lang: LangId; dialogue:
       </div>
 
       <AnimatePresence mode="wait">
-        {node.speaker === 'you' && node.choices && said === null && (
+        {node.speaker === 'you' && node.choices && said === null && sf && !spoke && (
+          <motion.div key={'f' + nodeId} className="chat-say" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+            <div className="q-instr">Your turn: say it before you see the options</div>
+            <div className="intent">💭 {node.choices.find((c) => c.correct)?.meaning ?? node.meaning}</div>
+            <RecordCompare model={lineOpts(lang, node.choices.find((c) => c.correct)?.text ?? '', node.choices.find((c) => c.correct)?.reading)} compact noModel />
+            <Btn big onClick={() => setSpoke(true)}>
+              I said it → show replies
+            </Btn>
+          </motion.div>
+        )}
+        {node.speaker === 'you' && node.choices && said === null && (!sf || spoke) && (
           <motion.div key={'c' + nodeId} className="chat-choices" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}>
             <div className="q-instr">{st.hintMode === 'target' ? (lang === 'ig' ? 'Zaa' : 'こたえて') : 'Your reply:'}</div>
             {node.choices.map((c, i) => (
               <motion.div key={i} className={`choice ${wrong?.i === i ? 'wrong' : ''}`} animate={wrong?.i === i ? { x: [0, -8, 8, -5, 5, 0] } : {}}>
                 <button className="choice-main" onClick={() => pick(i)}>
-                  <TText lang={lang} text={c.text} romaji={c.romaji} meaning={st.hintMode === 'en' ? c.meaning : undefined} size="sm" />
+                  <TText lang={lang} text={c.text} romaji={c.romaji} meaning={c.meaning} size="sm" />
                 </button>
-                <SpeakBtn opts={{ lang, text: c.text, speech: c.reading ?? rubyToKana(c.text) }} size="sm" slowToo={false} />
+                <SpeakBtn opts={lineOpts(lang, c.text, c.reading)} size="sm" slowToo={false} />
               </motion.div>
             ))}
             {wrong && (
@@ -151,11 +193,11 @@ export function ChatPlayer({ lang, dialogue, onDone }: { lang: LangId; dialogue:
             <div className="feedback good">✓ {node.choices[said].feedback ?? 'Nice choice!'}</div>
             <div className="q-instr">Now say it out loud:</div>
             <TText lang={lang} text={node.choices[said].text} romaji={node.choices[said].romaji} meaning={node.choices[said].meaning} size="md" center />
-            <SpeakBtn opts={{ lang, text: node.choices[said].text, speech: node.choices[said].reading ?? rubyToKana(node.choices[said].text) }} />
-            <RecordCompare model={{ lang, text: node.choices[said].text, speech: node.choices[said].reading ?? rubyToKana(node.choices[said].text) }} compact />
+            <SpeakBtn opts={lineOpts(lang, node.choices[said].text, node.choices[said].reading)} />
+            <RecordCompare model={lineOpts(lang, node.choices[said].text, node.choices[said].reading)} compact />
             {canRecognize(lang === 'ja' ? 'ja-JP' : 'ig') && (
               <Btn kind="soft" onClick={() => listenMe(node.choices![said])}>
-                👂 Check my pronunciation (online)
+                {listening ? '👂 Listening… speak now' : '👂 Check my pronunciation (online)'}
               </Btn>
             )}
             {heard && (
@@ -172,7 +214,7 @@ export function ChatPlayer({ lang, dialogue, onDone }: { lang: LangId; dialogue:
           <motion.div key={'y' + nodeId} className="chat-say" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
             <div className="q-instr">Say this:</div>
             <TText lang={lang} text={node.text} romaji={node.romaji} meaning={node.meaning} center />
-            <SpeakBtn opts={{ lang, text: node.text, speech: node.reading ?? rubyToKana(node.text) }} />
+            <SpeakBtn opts={lineOpts(lang, node.text, node.reading)} />
             <RecordCompare model={{ lang, text: node.text, speech: node.reading }} compact />
             <Btn
               big

@@ -37,7 +37,15 @@ export interface PackIndex {
   kanji: Map<string, KanjiChar>;
   /** ordered list of item keys for each unit */
   unitItems: Map<string, string[]>;
+  /** words and phrases by normalised text, to find native audio for chat and story lines */
+  byText: Map<string, Item>;
 }
+
+export const normText = (s: string) =>
+  stripRuby(s)
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/[\s.,!?。、！？「」…'"“”’]/g, '');
 
 export const itemKey = (lang: LangId, kind: ItemKind, id: string) => `${lang}:${kind}:${id}`;
 
@@ -69,8 +77,18 @@ export function indexPack(lang: LangId): PackIndex {
     unitItems.set(u.id, keys);
   }
 
+  const byText = new Map<string, Item>();
+  for (const it of items.values()) {
+    if (it.kind !== 'w' && it.kind !== 'p') continue;
+    const k = normText(it.kind === 'w' ? it.data.term : it.data.text);
+    const prev = byText.get(k);
+    // prefer the item with a native recording
+    if (!prev || (!itemAudio(prev) && itemAudio(it))) byText.set(k, it);
+  }
+
   const idx: PackIndex = {
     pack,
+    byText,
     items,
     words,
     phrases,
@@ -142,4 +160,22 @@ export function itemEmoji(it: Item): string | undefined {
 export function itemAudio(it: Item): string | undefined {
   if (it.kind === 'w' || it.kind === 'p') return it.data.audio;
   return undefined;
+}
+
+function hash(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+/** Sound options for any line of text (chat, story, reading): uses a native clip or Voice Bank take when one exists. */
+export function lineOpts(lang: LangId, text: string, reading?: string) {
+  const it = indexPack(lang).byText.get(normText(text));
+  return {
+    lang,
+    text,
+    speech: reading ?? (lang === 'ja' ? rubyToKana(text) : undefined),
+    audio: it ? itemAudio(it) : undefined,
+    bankKey: it ? it.key : `${lang}:l:${hash(normText(text))}`,
+  };
 }

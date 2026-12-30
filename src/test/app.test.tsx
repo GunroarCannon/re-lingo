@@ -15,7 +15,7 @@ async function clickText(re: RegExp) {
 
 /** Click through whatever the session shows until the check-in. */
 async function walkSession(maxClicks = 400) {
-  const order = [/^Start ▶$/, /Let’s learn/, /Makes sense/, /Got it/, /Continue →/, /Send ➤/, /Done ✓/, /Next part →/, /Next line →/, /Next page →/, /Quick quiz/, /Check understanding/, /^Next →$/, /Finish ✓/];
+  const order = [/^Start ▶$/, /^Start fresh ▶$/, /I said it/, /Let’s learn/, /Makes sense/, /Got it/, /Continue →/, /Send ➤/, /Done ✓/, /Next part →/, /Next line →/, /Next page →/, /Quick quiz/, /Check understanding/, /^Next →$/, /Finish ✓/];
   for (let i = 0; i < maxClicks; i++) {
     if (screen.queryByText(/How did that feel/)) return true;
     // quiz options: answer the first one

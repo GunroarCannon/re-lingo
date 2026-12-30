@@ -8,9 +8,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       injectRegister: false,
-      includeAssets: ['icon.svg', 'icons/*.png'],
       manifest: {
         name: 'Re:Lingo',
         short_name: 'Re:Lingo',

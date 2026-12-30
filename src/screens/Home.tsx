@@ -7,6 +7,9 @@ import { PACKS, indexPack } from '../lib/packs';
 import { dueKeys, knownCount } from '../lib/srs';
 import { liveStreak, setState, today, useStore, type HintMode } from '../lib/store';
 import { sfx } from '../lib/sfx';
+import { hasResumable } from './Session';
+import { applyUpdate, onUpdate, updateReady } from '../lib/install';
+import { useEffect } from 'react';
 
 export function Onboarding() {
   const [step, setStep] = useState(0);
@@ -114,6 +117,7 @@ export function Home({ go }: { go: (screen: string) => void }) {
 
   return (
     <div className="screen home">
+      <UpdateBanner />
       <div className="home-top">
         <div className="lang-switch">
           {(['ig', 'ja'] as LangId[]).map((l) => (
@@ -166,9 +170,9 @@ export function Home({ go }: { go: (screen: string) => void }) {
       <motion.button className="start-btn" whileHover={{ scale: 1.03, y: -3 }} whileTap={{ scale: 0.95 }} animate={{ boxShadow: ['0 10px 0 #4b2bb8, 0 0 0 0 rgba(255,216,77,.6)', '0 10px 0 #4b2bb8, 0 0 0 16px rgba(255,216,77,0)'] }} transition={{ boxShadow: { repeat: Infinity, duration: 1.8 } }} onClick={() => (sfx.pop(), go('session'))}>
         <span className="start-play">▶</span>
         <span>
-          <b>Start {s.settings.sessionMinutes}-minute session</b>
+          <b>{hasResumable(lang) ? 'Resume today’s session' : `Start ${s.settings.sessionMinutes}-minute session`}</b>
           <small>
-            {due} to review · {unit ? `Unit ${prog.unit + 1}: ${unit.title}` : 'All units done'}
+            {due} to review · {unit ? `Unit ${prog.unit + 1}: ${unit.title}` : 'Course complete! Sessions now review and replay'}
           </small>
         </span>
       </motion.button>
@@ -221,5 +225,19 @@ export function Home({ go }: { go: (screen: string) => void }) {
         ))}
       </div>
     </div>
+  );
+}
+
+function UpdateBanner() {
+  const [ready, setReady] = useState(updateReady());
+  useEffect(() => onUpdate(() => setReady(updateReady())), []);
+  if (!ready) return null;
+  return (
+    <motion.div className="timeup" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+      ✨ A new version of Re:Lingo is ready.
+      <Btn kind="gold" onClick={() => applyUpdate()}>
+        Update
+      </Btn>
+    </motion.div>
   );
 }

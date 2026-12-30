@@ -16,6 +16,7 @@ export async function startRecording(): Promise<Recorder> {
 
   const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const actx = new AC();
+  if (actx.state === 'suspended') actx.resume().catch(() => {});
   const src = actx.createMediaStreamSource(stream);
   const an = actx.createAnalyser();
   an.fftSize = 512;

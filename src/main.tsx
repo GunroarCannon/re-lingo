@@ -9,8 +9,14 @@ import '@fontsource/nunito/800.css';
 import './styles.css';
 import App from './App';
 import { registerSW } from 'virtual:pwa-register';
+import { unlockAudio } from './lib/audio';
+import { setUpdater } from './lib/install';
 
-registerSW({ immediate: true });
+window.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
+window.addEventListener('keydown', unlockAudio, { once: true, capture: true });
+// Updates wait for a moment between sessions instead of reloading mid-lesson.
+setUpdater(registerSW({ immediate: true, onNeedRefresh: () => setUpdater(undefined, true) }));
+navigator.storage?.persist?.().catch(() => {});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

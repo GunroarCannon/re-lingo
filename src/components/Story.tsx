@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { LangId, ReadingPassage, Story } from '../content/types';
 import { say, stopAll } from '../lib/audio';
-import { rubyToKana } from '../lib/packs';
+import { lineOpts } from '../lib/packs';
 import { sfx } from '../lib/sfx';
 import { useSettings } from '../lib/store';
 import { Btn, IconBtn, Ruby, shuffle, SpeakBtn, Sprite, TText } from './ui';
@@ -26,7 +26,7 @@ export function StoryPlayer({ lang, story, onDone }: { lang: LangId; story: Stor
   useEffect(() => {
     setGloss(null);
     if (!quiz && auto) {
-      const t = window.setTimeout(() => say({ lang, text: p.text, speech: p.reading ?? rubyToKana(p.text) }), 500);
+      const t = window.setTimeout(() => say(lineOpts(lang, p.text, p.reading)), 500);
       return () => {
         window.clearTimeout(t);
         stopAll();
@@ -74,11 +74,11 @@ export function StoryPlayer({ lang, story, onDone }: { lang: LangId; story: Stor
       </AnimatePresence>
       <div className="story-text">
         <TText lang={lang} text={p.text} romaji={p.romaji} meaning={p.meaning} size="md" center />
-        <SpeakBtn opts={{ lang, text: p.text, speech: p.reading ?? rubyToKana(p.text) }} />
+        <SpeakBtn opts={lineOpts(lang, p.text, p.reading)} />
         {p.gloss && p.gloss.length > 0 && (
           <div className="gloss">
             {p.gloss.map((g) => (
-              <button key={g.w} className={`gloss-w ${gloss === g.w ? 'on' : ''}`} onClick={() => (setGloss(gloss === g.w ? null : g.w), say({ lang, text: g.w, speech: rubyToKana(g.w) }))}>
+              <button key={g.w} className={`gloss-w ${gloss === g.w ? 'on' : ''}`} onClick={() => (setGloss(gloss === g.w ? null : g.w), say(lineOpts(lang, g.w)))}>
                 <span className={`lang-${lang}`}>
                   <Ruby lang={lang} text={g.w} />
                 </span>
@@ -185,13 +185,13 @@ export function ReadingPlayer({ lang, reading, onDone }: { lang: LangId; reading
       <div className="hint">Tap a sentence to hear it. Read it twice: once for the gist, once for detail.</div>
       <div className={`reading-text lang-${lang}`}>
         {sentences.map((s, i) => (
-          <motion.button key={i} className="sentence" whileTap={{ scale: 0.98 }} onClick={() => say({ lang, text: s, speech: rubyToKana(s) })}>
+          <motion.button key={i} className="sentence" whileTap={{ scale: 0.98 }} onClick={() => say(lineOpts(lang, s))}>
             <Ruby lang={lang} text={s} />
           </motion.button>
         ))}
       </div>
       <div className="row gap">
-        <SpeakBtn opts={{ lang, text: reading.text, speech: rubyToKana(reading.text) }} label="Read all" />
+        <SpeakBtn opts={lineOpts(lang, reading.text)} label="Read all" />
         <Btn kind="soft" onClick={() => setShowEn(!showEn)}>
           {showEn ? 'Hide English' : 'Show English'}
         </Btn>

@@ -2,7 +2,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LangId } from '../content/types';
 import { spriteUrl } from '../lib/assets';
-import { say, soundSource, stopAll, type SayOpts, type SoundSource } from '../lib/audio';
+import { onVoices, say, soundSource, stopAll, type SayOpts, type SoundSource } from '../lib/audio';
+import { createPortal } from 'react-dom';
 import { sfx } from '../lib/sfx';
 import { getState, useSettings } from '../lib/store';
 import { strength } from '../lib/srs';
@@ -212,6 +213,8 @@ export function SpeakBtn({
   slowToo?: boolean;
 }) {
   const [playing, setPlaying] = useState(false);
+  const [, bump] = useState(0);
+  useEffect(() => onVoices(() => bump((x) => x + 1)), []);
   const src = soundSource(opts);
   const run = async (slow = false) => {
     setPlaying(true);
@@ -258,20 +261,33 @@ export function SpeakBtn({
 
 // ---------- Record & compare ----------
 
-export function RecordCompare({ model, onTake, compact }: { model: SayOpts; onTake?: (b: Blob) => void; compact?: boolean }) {
+export function RecordCompare({ model, onTake, compact, noModel }: { model: SayOpts; onTake?: (b: Blob) => void; compact?: boolean; noModel?: boolean }) {
   const [rec, setRec] = useState<Recorder | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [lvl, setLvl] = useState(0);
   const [err, setErr] = useState('');
   const raf = useRef(0);
-  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  const recRef = useRef<Recorder | null>(null);
+  const busy = useRef(false);
+  // Always release the microphone when this card goes away.
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(raf.current);
+      recRef.current?.stop();
+      recRef.current = null;
+    },
+    [],
+  );
   useEffect(() => setBlob(null), [model.text]);
   if (!canRecord()) return <div className="hint">Your browser can’t record here. Say it out loud anyway, it still counts!</div>;
   const start = async () => {
+    if (busy.current || recRef.current) return;
+    busy.current = true;
     setErr('');
     try {
       stopAll();
       const r = await startRecording();
+      recRef.current = r;
       setRec(r);
       sfx.pop();
       const loop = () => {
@@ -281,18 +297,24 @@ export function RecordCompare({ model, onTake, compact }: { model: SayOpts; onTa
       loop();
     } catch {
       setErr('Microphone blocked. Allow it in the browser to record yourself.');
+    } finally {
+      busy.current = false;
     }
   };
   const stop = async () => {
-    if (!rec) return;
+    const r = recRef.current;
+    if (!r) return;
+    recRef.current = null;
     cancelAnimationFrame(raf.current);
-    const b = await rec.stop();
+    const b = await r.stop();
     setRec(null);
     setLvl(0);
     setBlob(b);
     onTake?.(b);
-    await say(model);
-    await new Promise((r) => setTimeout(r, 250));
+    if (!noModel) {
+      await say(model);
+      await new Promise((r) => setTimeout(r, 250));
+    }
     await playBlob(b);
   };
   return (
@@ -310,7 +332,7 @@ export function RecordCompare({ model, onTake, compact }: { model: SayOpts; onTa
           <Btn kind="soft" onClick={() => playBlob(blob)}>
             ▶ Me
           </Btn>
-          <Btn
+          {!noModel && <Btn
             kind="soft"
             onClick={async () => {
               await say(model);
@@ -319,7 +341,7 @@ export function RecordCompare({ model, onTake, compact }: { model: SayOpts; onTa
             }}
           >
             ⇄ Model then me
-          </Btn>
+          </Btn>}
         </div>
       )}
       {err && <div className="hint bad">{err}</div>}
@@ -435,5 +457,16 @@ export function Toast({ msg }: { msg: string | null }) {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+export function Sheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  return createPortal(
+    <div className="sheet" onClick={onClose}>
+      <motion.div className="sheet-body" initial={{ y: 300 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()}>
+        {children}
+      </motion.div>
+    </div>,
+    document.body,
   );
 }

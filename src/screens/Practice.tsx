@@ -5,12 +5,13 @@ import { ChatPlayer } from '../components/Chat';
 import { Mascot } from '../components/Mascot';
 import { LearnCard, pickMode, QuizCard } from '../components/Quiz';
 import { ReadingPlayer, StoryPlayer } from '../components/Story';
-import { Bar, Btn, Card, Header, Pop, Ruby, shuffle, SpeakBtn, Sprite, TText } from '../components/ui';
-import { playClip, say } from '../lib/audio';
+import { Bar, Btn, Card, Header, Pop, Ruby, Sheet, shuffle, SpeakBtn, Sprite, TText } from '../components/ui';
+import { playClip } from '../lib/audio';
 import { indexPack, itemKey, PACKS, type Item } from '../lib/packs';
 import { sfx } from '../lib/sfx';
 import { strength } from '../lib/srs';
 import { setState, useStore } from '../lib/store';
+import { markDone, syncUnit } from '../lib/progress';
 
 export function PracticeHub({ lang, go }: { lang: LangId; go: (s: string) => void }) {
   const tiles =
@@ -153,10 +154,7 @@ export function KanaScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (
                     style={{ ['--m' as string]: st }}
                     whileHover={{ scale: 1.12, rotate: -3 }}
                     whileTap={{ scale: 0.9 }}
-                    onClick={() => {
-                      setSel(k.char);
-                      say({ lang: 'ja', text: k.char });
-                    }}
+                    onClick={() => setSel(k.char)}
                   >
                     <span className="lang-ja">{k.char}</span>
                     <small>{k.romaji}</small>
@@ -167,11 +165,9 @@ export function KanaScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (
         </div>
       ))}
       {selItem && (
-        <div className="sheet" onClick={() => setSel(null)}>
-          <motion.div className="sheet-body" initial={{ y: 300 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()}>
-            <LearnCard lang="ja" item={selItem} onNext={() => setSel(null)} />
-          </motion.div>
-        </div>
+        <Sheet onClose={() => setSel(null)}>
+          <LearnCard lang="ja" item={selItem} onNext={() => setSel(null)} />
+        </Sheet>
       )}
     </div>
   );
@@ -209,11 +205,9 @@ export function KanjiScreen({ onBack, onDrill }: { onBack: () => void; onDrill: 
         ))}
       </div>
       {selItem && (
-        <div className="sheet" onClick={() => setSel(null)}>
-          <motion.div className="sheet-body" initial={{ y: 300 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()}>
-            <LearnCard lang="ja" item={selItem} onNext={() => setSel(null)} />
-          </motion.div>
-        </div>
+        <Sheet onClose={() => setSel(null)}>
+          <LearnCard lang="ja" item={selItem} onNext={() => setSel(null)} />
+        </Sheet>
       )}
     </div>
   );
@@ -237,12 +231,98 @@ function PitchDots({ tones }: { tones: string[] }) {
   );
 }
 
+/** Hear an akwa word, pick its meaning. Uses all three takes of each word for a little speaker variety. */
+export function AkwaGame({ rounds, onDone }: { rounds?: number; onDone?: (right: number) => void }) {
+  const audio = PACKS.ig.audio;
+  const takes: Record<string, [number, number][]> = {
+    'tone-akwa-cloth-1': [
+      [4.54, 5.34],
+      [5.7, 6.56],
+      [6.86, 7.64],
+    ],
+    'tone-akwa-bed-1': [
+      [7.86, 8.79],
+      [9.3, 10.11],
+      [10.53, 11.27],
+    ],
+    'tone-akwa-cry-1': [
+      [11.72, 12.74],
+      [12.94, 13.93],
+      [14.31, 15.1],
+    ],
+  };
+  const pick = () => AKWA[Math.floor(Math.random() * AKWA.length)];
+  const [target, setTarget] = useState(pick);
+  const [take, setTake] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [score, setScore] = useState({ r: 0, n: 0 });
+  const play = (k = target.key, t = take) => {
+    const c = audio[k];
+    const seg = takes[k]?.[t];
+    if (c) playClip(seg ? { ...c, start: seg[0], end: seg[1] } : c);
+  };
+  const done = rounds != null && score.n >= rounds;
+  if (done)
+    return (
+      <div className="center-col">
+        <Mascot mood={score.r === score.n ? 'cheer' : 'happy'} size={70} />
+        <b>
+          {score.r} / {score.n} tones heard right
+        </b>
+        <Btn big onClick={() => onDone?.(score.r)}>
+          Continue →
+        </Btn>
+      </div>
+    );
+  return (
+    <div className="center-col">
+      <Btn big kind="gold" onClick={() => play()}>
+        🔊 Play
+      </Btn>
+      <div className="akwa-row">
+        {AKWA.map((a) => (
+          <motion.button
+            key={a.key}
+            className={`akwa ${picked ? (a.key === target.key ? 'right' : picked === a.key ? 'wrong' : 'dim') : ''}`}
+            whileTap={{ scale: 0.9 }}
+            onClick={() => {
+              if (picked) return;
+              setPicked(a.key);
+              const ok = a.key === target.key;
+              setScore({ r: score.r + (ok ? 1 : 0), n: score.n + 1 });
+              if (ok) sfx.good();
+              else sfx.bad();
+            }}
+          >
+            <Sprite emoji={a.emoji} size={48} />
+            {picked && <b className="lang-ig">{a.word}</b>}
+            <small>{a.m}</small>
+          </motion.button>
+        ))}
+      </div>
+      {picked && (
+        <Btn
+          onClick={() => {
+            const t = pick();
+            const tk = Math.floor(Math.random() * 3);
+            setTarget(t);
+            setTake(tk);
+            setPicked(null);
+            setTimeout(() => play(t.key, tk), 200);
+          }}
+        >
+          Next sound →
+        </Btn>
+      )}
+      <span className="pill">
+        {score.r} / {score.n}
+      </span>
+    </div>
+  );
+}
+
 export function ToneLab({ onBack }: { onBack: () => void }) {
   const audio = PACKS.ig.audio;
-  const [round, setRound] = useState(0);
-  const [target, setTarget] = useState(() => AKWA[Math.floor(Math.random() * AKWA.length)]);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [score, setScore] = useState(0);
   const play = (k: string) => audio[k] && playClip(audio[k]);
   return (
     <div className="screen">
@@ -271,50 +351,8 @@ export function ToneLab({ onBack }: { onBack: () => void }) {
       </Card>
 
       <Card>
-        <div className="row between">
-          <b>Ear game: which akwa?</b>
-          <span className="pill">
-            {score} / {round}
-          </span>
-        </div>
-        <div className="center-col">
-          <Btn big kind="gold" onClick={() => play(target.key)}>
-            🔊 Play
-          </Btn>
-          <div className="akwa-row">
-            {AKWA.map((a) => (
-              <motion.button
-                key={a.key}
-                className={`akwa ${picked ? (a.key === target.key ? 'right' : picked === a.key ? 'wrong' : 'dim') : ''}`}
-                whileTap={{ scale: 0.9 }}
-                onClick={() => {
-                  if (picked) return;
-                  setPicked(a.key);
-                  setRound(round + 1);
-                  if (a.key === target.key) {
-                    setScore(score + 1);
-                    sfx.good();
-                  } else sfx.bad();
-                }}
-              >
-                <Sprite emoji={a.emoji} size={48} />
-                <small>{a.m}</small>
-              </motion.button>
-            ))}
-          </div>
-          {picked && (
-            <Btn
-              onClick={() => {
-                const t = AKWA[Math.floor(Math.random() * AKWA.length)];
-                setTarget(t);
-                setPicked(null);
-                setTimeout(() => play(t.key), 200);
-              }}
-            >
-              Next sound →
-            </Btn>
-          )}
-        </div>
+        <b>Ear game: which akwa?</b>
+        <AkwaGame />
       </Card>
 
       <Card>
@@ -431,6 +469,8 @@ export function ChatsList({ lang, onBack }: { lang: LangId; onBack: () => void }
             setState((s) => {
               if (!s.progress[lang].doneDialogues.includes(open.id)) s.progress[lang].doneDialogues.push(open.id);
             });
+            markDone(open.id);
+            syncUnit(lang);
             setOpen(null);
           }}
         />
@@ -470,6 +510,8 @@ export function StoriesList({ lang, onBack }: { lang: LangId; onBack: () => void
             setState((s) => {
               if (!s.progress[lang].doneStories.includes(open.id)) s.progress[lang].doneStories.push(open.id);
             });
+            markDone(open.id);
+            syncUnit(lang);
             setOpen(null);
           }}
         />
@@ -511,6 +553,8 @@ export function ReadingsList({ lang, onBack }: { lang: LangId; onBack: () => voi
             setState((s) => {
               if (!s.progress[lang].doneReadings.includes(open.id)) s.progress[lang].doneReadings.push(open.id);
             });
+            markDone(open.id);
+            syncUnit(lang);
             setOpen(null);
           }}
         />
