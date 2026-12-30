@@ -66,7 +66,8 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
   const [who, setWho] = useState(() => localStorage.getItem('relingo.voice.who') ?? '');
   const [filter, setFilter] = useState<'mine' | 'lines' | 'recorded' | 'all'>('mine');
   const [rec, setRec] = useState<{ key: string; r: Recorder } | null>(null);
-  const [mode, setMode] = useState<number | null>(null); // record mode: index into rows
+  const [mode, setMode] = useState<number | null>(null); // record mode: index into the list frozen when it opened
+  const [recList, setRecList] = useState<typeof rows>([]);
   const [ver, force] = useState(0);
   const recRef = useRef<Recorder | null>(null);
   useEffect(() => {
@@ -130,8 +131,9 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
 
   // ---- Record mode: big text, one tap per line, auto-advance ----
   if (mode !== null) {
-    const todo = rows.filter((r) => !bankKeys.has(r.key));
+    const todo = recList;
     const r = todo[mode];
+    const doneCount = todo.filter((x) => bankKeys.has(x.key)).length;
     return (
       <div className="screen">
         <Header title="Record mode" onBack={() => setMode(null)} />
@@ -146,7 +148,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
         ) : (
           <div className="record-mode">
             <div className="hint">
-              Hand the phone to {who || 'your speaker'}. Line {mode + 1} of {todo.length}.
+              Hand the phone to {who || 'your speaker'}. Line {mode + 1} of {todo.length}, {doneCount} recorded.
             </div>
             <div className={`record-text lang-${lang}`} lang={lang}>
               <TText lang={lang} text={r.text} romaji={r.romaji} meaning={r.meaning} size="xl" center forceMeaning />
@@ -158,6 +160,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
                 if (rec) {
                   await stop(r.text, false);
                   sfx.good();
+                  setMode(mode + 1);
                 } else start(r.key);
               }}
             >
@@ -197,7 +200,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
           }}
         />
         <div className="row gap wrap" style={{ marginTop: 10 }}>
-          <Btn kind="gold" disabled={!canRecord()} onClick={() => setMode(0)}>
+          <Btn kind="gold" disabled={!canRecord()} onClick={() => (setRecList(rows.filter((r) => !bankKeys.has(r.key))), setMode(0))}>
             <Mic size={18} /> Record mode ({rows.filter((r) => !bankKeys.has(r.key)).length} to go)
           </Btn>
           <Btn kind="soft" onClick={exportBank}>
@@ -566,7 +569,7 @@ export function Settings({ go }: { go: (s: string) => void }) {
           No device ships a real Igbo voice yet. Native recordings (marked “native speaker”) always play first, then your Voice Bank, then this approximate voice, which gets vowels roughly right but not tones.
         </div>
         <div className="row gap">
-          <Btn kind="soft" onClick={() => say({ lang: 'ig', text: 'Kedu ka ị mere? Aha m bụ Ada.' })}>
+          <Btn kind="soft" disabled={!st.approxIgboVoice} onClick={() => say({ lang: 'ig', text: 'Kedu ka ị mere? Aha m bụ Ada.' })}>
             <Bot size={18} /> Test robot Igbo
           </Btn>
           <small className="hint">{hasVoice('ig') ? 'Igbo voice found!' : `as “${igboRespell('Kedu ka ị mere?', 'it')}”`}</small>
@@ -628,7 +631,7 @@ export function Settings({ go }: { go: (s: string) => void }) {
           <Btn
             kind="bad"
             onClick={() => {
-              if (confirm('Erase all progress on this device? This cannot be undone.')) resetAll();
+              if (confirm('Erase all progress on this device? Voice Bank recordings are kept. This cannot be undone.')) resetAll();
             }}
           >
             Reset everything

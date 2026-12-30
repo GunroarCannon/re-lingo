@@ -117,6 +117,7 @@ export function getState() {
   return state;
 }
 
+let storageWarned = false;
 export function setState(fn: (s: State) => State | void) {
   const draft = structuredClone(state);
   const out = fn(draft) ?? draft;
@@ -124,7 +125,11 @@ export function setState(fn: (s: State) => State | void) {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
-    /* storage full: keep in memory */
+    // Private mode or a full disk: progress lives only in memory, so warn once.
+    if (!storageWarned) {
+      storageWarned = true;
+      window.dispatchEvent(new CustomEvent('relingo:toast', { detail: 'Progress can’t be saved on this device right now. Export a backup in Settings.' }));
+    }
   }
   listeners.forEach((l) => l());
 }
@@ -185,9 +190,22 @@ export function exportState(): string {
 export function importState(json: string) {
   const s = JSON.parse(json) as State;
   if (s.v !== 1 || !s.progress) throw new Error('Not a Re:Lingo backup');
-  setState(() => ({ ...structuredClone(defaults), ...s, settings: { ...defaults.settings, ...s.settings } }));
+  const d = structuredClone(defaults);
+  setState(() => ({
+    ...d,
+    ...s,
+    settings: { ...d.settings, ...s.settings },
+    // Older backups may lack newer progress fields.
+    progress: { ig: { ...d.progress.ig, ...s.progress.ig }, ja: { ...d.progress.ja, ...s.progress.ja } },
+  }));
 }
 
+/** Start over. Voice Bank recordings live in IndexedDB and are kept. */
 export function resetAll() {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith('relingo.') && k !== KEY) localStorage.removeItem(k);
+  } catch {
+    /* ignore */
+  }
   setState(() => structuredClone(defaults));
 }

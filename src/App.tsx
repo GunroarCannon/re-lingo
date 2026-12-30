@@ -25,6 +25,12 @@ export default function App() {
 
   useEffect(() => {
     refreshBankKeys();
+    const t = (e: Event) => {
+      setToast((e as CustomEvent<string>).detail);
+      window.setTimeout(() => setToast(null), 6000);
+    };
+    window.addEventListener('relingo:toast', t);
+    return () => window.removeEventListener('relingo:toast', t);
   }, []);
 
   // Daily reminder while the app is open.

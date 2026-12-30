@@ -106,6 +106,7 @@ export function Drill({ lang, keys, title, onBack }: { lang: LangId; keys?: stri
               lang={lang}
               item={queue[n]}
               mode={mode}
+              practice
               onAnswer={(ok) => {
                 if (ok) setRight(right + 1);
                 const nn = n + 1;

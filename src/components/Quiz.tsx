@@ -6,7 +6,7 @@ import type { SayOpts } from '../lib/audio';
 import { say, soundSource } from '../lib/audio';
 import { focus } from '../lib/focus';
 import { sfx } from '../lib/sfx';
-import { grade, Rating } from '../lib/srs';
+import { grade as gradeSrs, gradePractice, Rating } from '../lib/srs';
 import { getState, useSettings } from '../lib/store';
 import { Btn, RecordCompare, Ruby, shuffle, SpeakBtn, Sprite, TText } from './ui';
 import { Lightbulb, Mic, PenLine } from './Icon';
@@ -117,7 +117,8 @@ function distractors(lang: LangId, it: Item, n: number): Item[] {
     .map((x) => x.o);
 }
 
-export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: Item; mode: QuizMode; onAnswer: (correct: boolean) => void }) {
+export function QuizCard({ lang, item, mode, onAnswer, practice }: { lang: LangId; item: Item; mode: QuizMode; onAnswer: (correct: boolean) => void; practice?: boolean }) {
+  const grade = practice ? gradePractice : gradeSrs;
   const st = useSettings();
   const [picked, setPicked] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);

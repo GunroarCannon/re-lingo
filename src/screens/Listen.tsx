@@ -199,6 +199,9 @@ const wait = (ms: number, alive: () => boolean) =>
     tick();
   });
 
+/** "how? / hi, how is it? (casual)" -> "how?": one plain sense, read aloud. */
+const cleanGloss = (m: string) => m.split(/\s*[/;]\s*/)[0].replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+
 export function AudioLesson({ lang, onBack }: { lang: LangId; onBack: () => void }) {
   const [items] = useState(() => lessonItems(lang));
   const [i, setI] = useState(0);
@@ -206,11 +209,17 @@ export function AudioLesson({ lang, onBack }: { lang: LangId; onBack: () => void
   const [showText, setShowText] = useState(false);
   const [gap, setGap] = useState(4);
   const run = useRef(0);
-  const started = useRef(0);
+  const active = useRef(0); // ms spent playing, pauses not counted
+  const lock = useRef<{ release: () => Promise<void> } | null>(null);
+  const releaseLock = () => {
+    lock.current?.release().catch(() => {});
+    lock.current = null;
+  };
   useEffect(
     () => () => {
       run.current++;
       stopAll();
+      releaseLock();
     },
     [],
   );
@@ -218,12 +227,20 @@ export function AudioLesson({ lang, onBack }: { lang: LangId; onBack: () => void
   const start = async (from = i) => {
     const me = ++run.current;
     const alive = () => run.current === me;
-    if (!started.current) started.current = Date.now();
+    if (from === 0) active.current = 0;
+    const t0 = Date.now();
+    // Keep the screen awake so the lesson doesn't stall when the phone would lock.
+    try {
+      const wl = (navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+      if (wl && !lock.current) lock.current = await wl.request('screen');
+    } catch {
+      /* not allowed here: the lesson still runs while the screen is on */
+    }
     for (let k = from; k < items.length && alive(); k++) {
       const it = items[k];
       setI(k);
       setPhase('prompt');
-      await sayEnglish(`How do you say: ${itemMeaning(it)}`);
+      await sayEnglish(`How do you say: ${cleanGloss(itemMeaning(it))}`);
       if (!alive()) return;
       setPhase('you');
       sfx.tick();
@@ -238,15 +255,19 @@ export function AudioLesson({ lang, onBack }: { lang: LangId; onBack: () => void
       await wait(1500, alive);
     }
     if (alive()) {
+      active.current += Date.now() - t0;
       setPhase('done');
       sfx.level();
-      const m = Math.round((Date.now() - started.current) / 60000);
+      releaseLock();
+      const m = Math.round(active.current / 60000);
       if (m > 0) logStudy(m, items.length * 3);
-    }
+      active.current = 0;
+    } else active.current += Date.now() - t0;
   };
   const pause = () => {
     run.current++;
     stopAll();
+    releaseLock();
     setPhase('idle');
   };
 
@@ -257,7 +278,7 @@ export function AudioLesson({ lang, onBack }: { lang: LangId; onBack: () => void
         <Header title="Audio lesson" onBack={onBack} />
         <div className="empty">
           <Mascot mood="think" size={90} />
-          <p>Nothing with sound to practise yet. Do a session first, or turn on the Igbo robot voice in Settings.</p>
+          <p>{lang === 'ig' ? 'Nothing with sound to practise yet. Do a session first, or turn on the robot voice for Igbo in Settings.' : 'Nothing with sound to practise yet. Do a session first. If it stays empty, add a Japanese voice in your device’s speech settings.'}</p>
         </div>
       </div>
     );

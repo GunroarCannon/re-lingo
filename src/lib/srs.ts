@@ -50,6 +50,14 @@ export function grade(key: string, rating: Grade) {
 }
 
 /** Item keys due for review now, most overdue first. */
+/** Extra practice outside the schedule: only a miss, or a card that was already due, changes the schedule.
+ *  Drilling a word right after learning it would otherwise push its next review too far out. */
+export function gradePractice(key: string, rating: Grade) {
+  const c = getState().cards[key];
+  if (!c) return;
+  if (rating === Rating.Again || new Date(c.due) <= new Date()) grade(key, rating);
+}
+
 export function dueKeys(lang: LangId, now = new Date()): string[] {
   const cards = getState().cards;
   return Object.entries(cards)
