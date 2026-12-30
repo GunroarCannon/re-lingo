@@ -1,0 +1,609 @@
+import { motion } from 'motion/react';
+import { useMemo, useState } from 'react';
+import type { Dialogue, LangId, ReadingPassage, Story } from '../content/types';
+import { ChatPlayer } from '../components/Chat';
+import { Mascot } from '../components/Mascot';
+import { LearnCard, pickMode, QuizCard } from '../components/Quiz';
+import { ReadingPlayer, StoryPlayer } from '../components/Story';
+import { Bar, Btn, Card, Header, Pop, Ruby, shuffle, SpeakBtn, Sprite, TText } from '../components/ui';
+import { playClip, say } from '../lib/audio';
+import { indexPack, itemKey, PACKS, type Item } from '../lib/packs';
+import { sfx } from '../lib/sfx';
+import { strength } from '../lib/srs';
+import { setState, useStore } from '../lib/store';
+
+export function PracticeHub({ lang, go }: { lang: LangId; go: (s: string) => void }) {
+  const tiles =
+    lang === 'ig'
+      ? [
+          ['tones', '🎵', 'Tone lab', 'Hear how pitch changes meaning, with native recordings.'],
+          ['numbers', '🔢', 'Number ears', 'Hear a number, tap it. Real voice.'],
+          ['chats', '💬', 'Chats', 'Role-play everyday conversations.'],
+          ['stories', '📖', 'Stories', 'Picture stories read aloud.'],
+          ['readings', '📜', 'Reading', 'Short texts with questions.'],
+          ['drill', '⚡', 'Quick drill', 'Ten fast questions on what you know.'],
+          ['library', '🗂️', 'Phrasebook', 'Every word, phrase and pattern.'],
+          ['voicebank', '🎙️', 'Voice Bank', 'Record family or friends saying phrases.'],
+        ]
+      : [
+          ['kana', '🔤', 'Kana', 'Hiragana & katakana charts and drills.'],
+          ['kanji', '🈶', 'Kanji', 'N5–N4 kanji with memory hooks.'],
+          ['readings', '📚', 'Graded reading', 'From kana-only to no furigana.'],
+          ['chats', '💬', 'Chats', 'Role-play: konbini, ramen, train…'],
+          ['stories', '📖', 'Stories', 'Picture stories read aloud.'],
+          ['drill', '⚡', 'Quick drill', 'Ten fast questions on what you know.'],
+          ['library', '🗂️', 'Phrasebook', 'Every word, phrase and grammar point.'],
+          ['voicebank', '🎙️', 'Voice Bank', 'Record a native friend saying phrases.'],
+        ];
+  return (
+    <div className="screen">
+      <Header title="Practice" />
+      <div className="tile-grid">
+        {tiles.map(([id, e, t, d], i) => (
+          <motion.div key={id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
+            <Card className="tile" onClick={() => go(id)}>
+              <Sprite emoji={e} size={52} />
+              <b>{t}</b>
+              <small>{d}</small>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Drill ----------
+
+export function Drill({ lang, keys, title, onBack }: { lang: LangId; keys?: string[]; title?: string; onBack: () => void }) {
+  const idx = indexPack(lang);
+  const intro = useStore((s) => s.progress[lang].introduced);
+  const [queue] = useState<Item[]>(() => {
+    const pool = (keys ?? intro).map((k) => idx.items.get(k)).filter(Boolean) as Item[];
+    return shuffle(pool).slice(0, 10);
+  });
+  const [n, setN] = useState(0);
+  const [right, setRight] = useState(0);
+  const [mode, setMode] = useState(() => (queue[0] ? pickMode(lang, queue[0], 0) : 'listen'));
+  if (!queue.length)
+    return (
+      <div className="screen">
+        <Header title={title ?? 'Quick drill'} onBack={onBack} />
+        <div className="empty">
+          <Mascot mood="think" size={90} />
+          <p>Do a session first so there’s something to drill.</p>
+        </div>
+      </div>
+    );
+  return (
+    <div className="screen">
+      <Header title={title ?? 'Quick drill'} onBack={onBack} right={<span className="pill">{right} ✓</span>} />
+      {n >= queue.length ? (
+        <div className="empty">
+          <Mascot mood="cheer" size={110} />
+          <h2>
+            {right} / {queue.length}
+          </h2>
+          <Btn big onClick={onBack}>
+            Done
+          </Btn>
+        </div>
+      ) : (
+        <>
+          <Bar value={n / queue.length} />
+          <Pop k={n}>
+            <QuizCard
+              lang={lang}
+              item={queue[n]}
+              mode={mode}
+              onAnswer={(ok) => {
+                if (ok) setRight(right + 1);
+                const nn = n + 1;
+                setN(nn);
+                if (queue[nn]) setMode(pickMode(lang, queue[nn], nn));
+              }}
+            />
+          </Pop>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------- Kana ----------
+
+export function KanaScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (keys: string[], title: string) => void }) {
+  const pack = PACKS.ja;
+  const [script, setScript] = useState<'hiragana' | 'katakana'>('hiragana');
+  const [sel, setSel] = useState<string | null>(null);
+  useStore((s) => s.cards);
+  const list = (pack.kana ?? []).filter((k) => k.script === script);
+  const groups = [...new Set(list.map((k) => k.group))];
+  const selItem = sel ? indexPack('ja').items.get(itemKey('ja', 'k', sel)) : undefined;
+  return (
+    <div className="screen">
+      <Header title="Kana" onBack={onBack} />
+      <div className="seg">
+        {(['hiragana', 'katakana'] as const).map((s) => (
+          <button key={s} className={script === s ? 'on' : ''} onClick={() => setScript(s)}>
+            {s === 'hiragana' ? 'ひらがな' : 'カタカナ'} {s}
+          </button>
+        ))}
+      </div>
+      <div className="row gap wrap">
+        <Btn kind="gold" onClick={() => onDrill(list.filter((k) => ['vowels', 'k', 's', 't', 'n', 'h', 'm', 'y', 'r', 'w', 'n-final'].includes(k.group)).map((k) => itemKey('ja', 'k', k.char)), `Drill: basic ${script}`)}>
+          ⚡ Drill basic {script}
+        </Btn>
+        <Btn kind="soft" onClick={() => onDrill(list.map((k) => itemKey('ja', 'k', k.char)), `Drill: all ${script}`)}>
+          Drill all
+        </Btn>
+      </div>
+      {groups.map((g) => (
+        <div key={g} className="kana-group">
+          <div className="kana-group-name">{g}</div>
+          <div className="kana-grid">
+            {list
+              .filter((k) => k.group === g)
+              .map((k) => {
+                const st = strength(itemKey('ja', 'k', k.char));
+                return (
+                  <motion.button
+                    key={k.char}
+                    className="kana-cell"
+                    style={{ ['--m' as string]: st }}
+                    whileHover={{ scale: 1.12, rotate: -3 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => {
+                      setSel(k.char);
+                      say({ lang: 'ja', text: k.char });
+                    }}
+                  >
+                    <span className="lang-ja">{k.char}</span>
+                    <small>{k.romaji}</small>
+                  </motion.button>
+                );
+              })}
+          </div>
+        </div>
+      ))}
+      {selItem && (
+        <div className="sheet" onClick={() => setSel(null)}>
+          <motion.div className="sheet-body" initial={{ y: 300 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()}>
+            <LearnCard lang="ja" item={selItem} onNext={() => setSel(null)} />
+          </motion.div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- Kanji ----------
+
+export function KanjiScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (keys: string[], title: string) => void }) {
+  const pack = PACKS.ja;
+  const [lvl, setLvl] = useState<'N5' | 'N4' | 'N3' | 'N2'>('N5');
+  const [sel, setSel] = useState<string | null>(null);
+  useStore((s) => s.cards);
+  const list = (pack.kanji ?? []).filter((k) => k.jlpt === lvl);
+  const levels = [...new Set((pack.kanji ?? []).map((k) => k.jlpt))];
+  const selItem = sel ? indexPack('ja').items.get(itemKey('ja', 'j', sel)) : undefined;
+  return (
+    <div className="screen">
+      <Header title="Kanji" onBack={onBack} />
+      <div className="seg">
+        {levels.map((l) => (
+          <button key={l} className={lvl === l ? 'on' : ''} onClick={() => setLvl(l)}>
+            JLPT {l}
+          </button>
+        ))}
+      </div>
+      <Btn kind="gold" onClick={() => onDrill(list.map((k) => itemKey('ja', 'j', k.char)), `Drill: ${lvl} kanji`)}>
+        ⚡ Drill {lvl} kanji
+      </Btn>
+      <div className="kanji-grid">
+        {list.map((k) => (
+          <motion.button key={k.char} className="kana-cell kanji" style={{ ['--m' as string]: strength(itemKey('ja', 'j', k.char)) }} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={() => setSel(k.char)}>
+            <span className="lang-ja">{k.char}</span>
+            <small>{k.meanings[0]}</small>
+          </motion.button>
+        ))}
+      </div>
+      {selItem && (
+        <div className="sheet" onClick={() => setSel(null)}>
+          <motion.div className="sheet-body" initial={{ y: 300 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()}>
+            <LearnCard lang="ja" item={selItem} onNext={() => setSel(null)} />
+          </motion.div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------- Igbo tone lab ----------
+
+const AKWA = [
+  { key: 'tone-akwa-cloth-1', word: 'ákwà', emoji: '👕', m: 'cloth', tones: ['H', 'L'] },
+  { key: 'tone-akwa-bed-1', word: 'àkwà', emoji: '🛏️', m: 'bed', tones: ['L', 'L'] },
+  { key: 'tone-akwa-cry-1', word: 'ákwá', emoji: '😢', m: 'crying', tones: ['H', 'H'] },
+];
+
+function PitchDots({ tones }: { tones: string[] }) {
+  return (
+    <div className="pitch">
+      {tones.map((t, i) => (
+        <motion.span key={i} className={`pd ${t}`} initial={{ y: 0 }} animate={{ y: t === 'H' ? -14 : 8 }} transition={{ type: 'spring', delay: i * 0.12 }} />
+      ))}
+    </div>
+  );
+}
+
+export function ToneLab({ onBack }: { onBack: () => void }) {
+  const audio = PACKS.ig.audio;
+  const [round, setRound] = useState(0);
+  const [target, setTarget] = useState(() => AKWA[Math.floor(Math.random() * AKWA.length)]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [score, setScore] = useState(0);
+  const play = (k: string) => audio[k] && playClip(audio[k]);
+  return (
+    <div className="screen">
+      <Header title="Tone lab" onBack={onBack} />
+      <Card>
+        <b>Why tones matter</b>
+        <p className="hint">
+          Igbo has high (´) and low (`) tones. The same letters, a-k-w-a, become different words just by pitch. Everyday writing leaves the marks out, so your ear has to do the work.
+        </p>
+        <div className="akwa-row">
+          {AKWA.map((a) => (
+            <motion.button key={a.key} className="akwa" whileHover={{ y: -4 }} whileTap={{ scale: 0.92 }} onClick={() => play(a.key)}>
+              <Sprite emoji={a.emoji} size={56} />
+              <b className="lang-ig">{a.word}</b>
+              <PitchDots tones={a.tones} />
+              <small>{a.m} 🔊</small>
+            </motion.button>
+          ))}
+          <div className="akwa disabled">
+            <Sprite emoji="🥚" size={56} />
+            <b className="lang-ig">àkwá</b>
+            <PitchDots tones={['L', 'H']} />
+            <small>egg (no recording yet)</small>
+          </div>
+        </div>
+      </Card>
+
+      <Card>
+        <div className="row between">
+          <b>Ear game: which akwa?</b>
+          <span className="pill">
+            {score} / {round}
+          </span>
+        </div>
+        <div className="center-col">
+          <Btn big kind="gold" onClick={() => play(target.key)}>
+            🔊 Play
+          </Btn>
+          <div className="akwa-row">
+            {AKWA.map((a) => (
+              <motion.button
+                key={a.key}
+                className={`akwa ${picked ? (a.key === target.key ? 'right' : picked === a.key ? 'wrong' : 'dim') : ''}`}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => {
+                  if (picked) return;
+                  setPicked(a.key);
+                  setRound(round + 1);
+                  if (a.key === target.key) {
+                    setScore(score + 1);
+                    sfx.good();
+                  } else sfx.bad();
+                }}
+              >
+                <Sprite emoji={a.emoji} size={48} />
+                <small>{a.m}</small>
+              </motion.button>
+            ))}
+          </div>
+          {picked && (
+            <Btn
+              onClick={() => {
+                const t = AKWA[Math.floor(Math.random() * AKWA.length)];
+                setTarget(t);
+                setPicked(null);
+                setTimeout(() => play(t.key), 200);
+              }}
+            >
+              Next sound →
+            </Btn>
+          )}
+        </div>
+      </Card>
+
+      <Card>
+        <b>Same sentence, with and without tune</b>
+        <p className="hint">“She eats kola nut in the morning.” First read with natural tones, then read flat. Hear how the flat one sounds wrong to a native ear.</p>
+        <TText lang="ig" text="Ọ nà-èrì ọ̀jị̀ n'ụ̀tụ̀tụ̀." meaning="She/he eats kola nut in the morning." />
+        <div className="row gap">
+          <Btn kind="good" onClick={() => play('kola-morning')}>
+            🔊 With tones
+          </Btn>
+          <Btn kind="soft" onClick={() => play('kola-morning-flat')}>
+            🔊 Flat
+          </Btn>
+        </div>
+      </Card>
+
+      <Card>
+        <b>oke · òkè · ọkè</b>
+        <p className="hint">Three words that differ by tone and by the vowel o vs ọ. Listen for the open ọ in the last one: jaw a little lower, sound a little “wider”.</p>
+        <div className="row gap wrap">
+          <Btn kind="soft" onClick={() => play('tone-oke-1')}>
+            🔊 oke
+          </Btn>
+          <Btn kind="soft" onClick={() => play('tone-oke-2')}>
+            🔊 òkè
+          </Btn>
+          <Btn kind="soft" onClick={() => play('tone-oke-3')}>
+            🔊 ọkè
+          </Btn>
+        </div>
+      </Card>
+      <div className="credit">Recordings: Chizoba Obasi, CC BY 4.0.</div>
+    </div>
+  );
+}
+
+export function NumberEars({ onBack }: { onBack: () => void }) {
+  const audio = PACKS.ig.audio;
+  const nums = useMemo(() => Array.from({ length: 10 }, (_, i) => i + 1), []);
+  const words = ['otu', 'abụọ', 'atọ', 'anọ', 'ise', 'isii', 'asaa', 'asatọ', 'itoolu', 'iri'];
+  const [t, setT] = useState(() => 1 + Math.floor(Math.random() * 10));
+  const [picked, setPicked] = useState<number | null>(null);
+  const [score, setScore] = useState({ r: 0, n: 0 });
+  const play = (n: number) => playClip(audio['num-' + n]);
+  return (
+    <div className="screen">
+      <Header title="Number ears" onBack={onBack} right={<span className="pill">{score.r}/{score.n}</span>} />
+      <div className="center-col">
+        <Mascot mood={picked == null ? 'think' : picked === t ? 'cheer' : 'sad'} size={90} />
+        <Btn big kind="gold" onClick={() => play(t)}>
+          🔊 Play number
+        </Btn>
+        <div className="num-grid">
+          {nums.map((n) => (
+            <motion.button
+              key={n}
+              className={`num ${picked != null ? (n === t ? 'right' : picked === n ? 'wrong' : 'dim') : ''}`}
+              whileTap={{ scale: 0.85 }}
+              onClick={() => {
+                if (picked != null) return;
+                setPicked(n);
+                setScore({ r: score.r + (n === t ? 1 : 0), n: score.n + 1 });
+                if (n === t) sfx.good();
+                else sfx.bad();
+              }}
+            >
+              <b>{n}</b>
+              {picked != null && <small className="lang-ig">{words[n - 1]}</small>}
+            </motion.button>
+          ))}
+        </div>
+        {picked != null && (
+          <Btn
+            big
+            onClick={() => {
+              const n = 1 + Math.floor(Math.random() * 10);
+              setT(n);
+              setPicked(null);
+              setTimeout(() => play(n), 200);
+            }}
+          >
+            Next →
+          </Btn>
+        )}
+        <Btn kind="soft" onClick={() => playClip(audio['num-all'])}>
+          Hear 1 to 10
+        </Btn>
+      </div>
+      <div className="credit">Recordings: Chizoba Obasi, CC BY 4.0.</div>
+    </div>
+  );
+}
+
+// ---------- Lists ----------
+
+function levelOk(lang: LangId, level: number, unitLevel: number) {
+  void lang;
+  return level <= unitLevel + 1;
+}
+
+export function ChatsList({ lang, onBack }: { lang: LangId; onBack: () => void }) {
+  const pack = PACKS[lang];
+  const prog = useStore((s) => s.progress[lang]);
+  const unitLevel = pack.units[prog.unit]?.level ?? 1;
+  const [open, setOpen] = useState<Dialogue | null>(null);
+  if (open)
+    return (
+      <div className="screen">
+        <Header title="Chat" onBack={() => setOpen(null)} />
+        <ChatPlayer
+          lang={lang}
+          dialogue={open}
+          onDone={() => {
+            setState((s) => {
+              if (!s.progress[lang].doneDialogues.includes(open.id)) s.progress[lang].doneDialogues.push(open.id);
+            });
+            setOpen(null);
+          }}
+        />
+      </div>
+    );
+  return (
+    <div className="screen">
+      <Header title="Chats" onBack={onBack} />
+      <div className="stack">
+        {pack.dialogues.map((d) => (
+          <Card key={d.id} className={`list-row ${levelOk(lang, d.level, unitLevel) ? '' : 'locked'}`} onClick={() => setOpen(d)}>
+            <Sprite emoji={d.scene} size={46} />
+            <div className="grow">
+              <b>{d.title}</b>
+              <div className="hint">{d.intro}</div>
+            </div>
+            <span className="pill">{prog.doneDialogues.includes(d.id) ? '✓' : `L${d.level}`}</span>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function StoriesList({ lang, onBack }: { lang: LangId; onBack: () => void }) {
+  const pack = PACKS[lang];
+  const prog = useStore((s) => s.progress[lang]);
+  const [open, setOpen] = useState<Story | null>(null);
+  if (open)
+    return (
+      <div className="screen">
+        <Header title="Story" onBack={() => setOpen(null)} />
+        <StoryPlayer
+          lang={lang}
+          story={open}
+          onDone={() => {
+            setState((s) => {
+              if (!s.progress[lang].doneStories.includes(open.id)) s.progress[lang].doneStories.push(open.id);
+            });
+            setOpen(null);
+          }}
+        />
+      </div>
+    );
+  return (
+    <div className="screen">
+      <Header title="Stories" onBack={onBack} />
+      <div className="story-grid">
+        {pack.stories.map((s, i) => (
+          <motion.div key={s.id} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05 }}>
+            <Card className={`story-card bg-${s.pages[0]?.bg ?? 'day'}`} onClick={() => setOpen(s)}>
+              <Sprite emoji={s.cover} size={70} bounce />
+              <b className={`lang-${lang}`}>
+                <Ruby lang={lang} text={s.title} />
+              </b>
+              <small>{s.titleEn}</small>
+              <span className="pill">{prog.doneStories.includes(s.id) ? '✓ read' : `Level ${s.level}`}</span>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function ReadingsList({ lang, onBack }: { lang: LangId; onBack: () => void }) {
+  const pack = PACKS[lang];
+  const prog = useStore((s) => s.progress[lang]);
+  const [open, setOpen] = useState<ReadingPassage | null>(null);
+  if (open)
+    return (
+      <div className="screen">
+        <Header title="Reading" onBack={() => setOpen(null)} />
+        <ReadingPlayer
+          lang={lang}
+          reading={open}
+          onDone={() => {
+            setState((s) => {
+              if (!s.progress[lang].doneReadings.includes(open.id)) s.progress[lang].doneReadings.push(open.id);
+            });
+            setOpen(null);
+          }}
+        />
+      </div>
+    );
+  const levels = [...new Set(pack.readings.map((r) => r.level))].sort();
+  return (
+    <div className="screen">
+      <Header title="Reading" onBack={onBack} />
+      {lang === 'ja' && <div className="hint">Level 1 is kana only. Each level adds kanji; level 5 has no furigana at all.</div>}
+      {levels.map((l) => (
+        <div key={l}>
+          <h3>Level {l}</h3>
+          <div className="stack">
+            {pack.readings
+              .filter((r) => r.level === l)
+              .map((r) => (
+                <Card key={r.id} className="list-row" onClick={() => setOpen(r)}>
+                  <Sprite emoji="📜" size={36} />
+                  <div className="grow">
+                    <b className={`lang-${lang}`}>
+                      <Ruby lang={lang} text={r.title} />
+                    </b>
+                  </div>
+                  <span className="pill">{prog.doneReadings.includes(r.id) ? '✓' : `L${r.level}`}</span>
+                </Card>
+              ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Library({ lang, onBack }: { lang: LangId; onBack: () => void }) {
+  const pack = PACKS[lang];
+  const [tab, setTab] = useState<'w' | 'p' | 'g'>('w');
+  const [q, setQ] = useState('');
+  const ql = q.toLowerCase();
+  const words = pack.words.filter((w) => !q || w.term.toLowerCase().includes(ql) || w.meaning.toLowerCase().includes(ql) || (w.romaji ?? '').includes(ql));
+  const phrases = pack.phrases.filter((p) => !q || p.text.toLowerCase().includes(ql) || p.meaning.toLowerCase().includes(ql) || (p.romaji ?? '').includes(ql));
+  const grammar = pack.grammar.filter((g) => !q || g.title.toLowerCase().includes(ql) || g.explanation.toLowerCase().includes(ql));
+  return (
+    <div className="screen">
+      <Header title="Phrasebook" onBack={onBack} />
+      <input className="input" placeholder="Search in English or the language…" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="seg">
+        <button className={tab === 'w' ? 'on' : ''} onClick={() => setTab('w')}>
+          Words {words.length}
+        </button>
+        <button className={tab === 'p' ? 'on' : ''} onClick={() => setTab('p')}>
+          Phrases {phrases.length}
+        </button>
+        <button className={tab === 'g' ? 'on' : ''} onClick={() => setTab('g')}>
+          Patterns {grammar.length}
+        </button>
+      </div>
+      <div className="stack">
+        {tab === 'w' &&
+          words.slice(0, 200).map((w) => (
+            <div key={w.id} className="lib-row">
+              <Sprite emoji={w.emoji} size={36} />
+              <div className="grow">
+                <TText lang={lang} text={w.term} romaji={w.romaji} meaning={w.meaning} size="sm" forceMeaning />
+                {w.note && <small className="hint">{w.note}</small>}
+              </div>
+              <SpeakBtn opts={{ lang, text: w.term, speech: w.reading && /[ぁ-ん]/.test(w.reading) ? w.reading : undefined, audio: w.audio, bankKey: itemKey(lang, 'w', w.id) }} size="sm" slowToo={false} />
+            </div>
+          ))}
+        {tab === 'p' &&
+          phrases.slice(0, 200).map((p) => (
+            <div key={p.id} className="lib-row">
+              <div className="grow">
+                <TText lang={lang} text={p.text} romaji={p.romaji} meaning={p.meaning} literal={p.literal} size="sm" forceMeaning />
+              </div>
+              <SpeakBtn opts={{ lang, text: p.text, speech: p.reading, audio: p.audio, bankKey: itemKey(lang, 'p', p.id) }} size="sm" slowToo={false} />
+            </div>
+          ))}
+        {tab === 'g' &&
+          grammar.map((g) => (
+            <Card key={g.id}>
+              <b>{g.title}</b>
+              <div className={`pattern lang-${lang}`}>{g.pattern}</div>
+              <p className="hint">{g.explanation}</p>
+              {g.examples.map((e, i) => (
+                <div key={i} className="example-row">
+                  <TText lang={lang} text={e.text} romaji={e.romaji} meaning={e.meaning} size="sm" forceMeaning />
+                  <SpeakBtn opts={{ lang, text: e.text, speech: e.reading }} size="sm" slowToo={false} />
+                </div>
+              ))}
+            </Card>
+          ))}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,225 @@
+import { motion } from 'motion/react';
+import { useState } from 'react';
+import type { LangId } from '../content/types';
+import { Mascot } from '../components/Mascot';
+import { Bar, Btn, Card, Sprite } from '../components/ui';
+import { PACKS, indexPack } from '../lib/packs';
+import { dueKeys, knownCount } from '../lib/srs';
+import { liveStreak, setState, today, useStore, type HintMode } from '../lib/store';
+import { sfx } from '../lib/sfx';
+
+export function Onboarding() {
+  const [step, setStep] = useState(0);
+  const [lang, setLang] = useState<LangId>('ig');
+  const [name, setName] = useState('');
+  const [hint, setHint] = useState<HintMode>('en');
+  return (
+    <div className="screen onboarding">
+      {step === 0 && (
+        <motion.div className="center-col" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+          <Mascot mood="cheer" size={150} />
+          <h1 className="logo">
+            Re:<span>Lingo</span>
+          </h1>
+          <p className="lead">Fifteen bouncy minutes a day. Listen, shadow, chat and read your way into a new language. Works offline.</p>
+          <input className="input" placeholder="What should I call you?" value={name} onChange={(e) => setName(e.target.value)} />
+          <Btn big onClick={() => setStep(1)}>
+            Let’s go →
+          </Btn>
+        </motion.div>
+      )}
+      {step === 1 && (
+        <motion.div className="center-col" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
+          <Mascot mood="wow" size={100} />
+          <h2>Which language first?</h2>
+          <p className="hint">You can switch any time; progress is kept for each.</p>
+          <div className="lang-pick">
+            {(['ig', 'ja'] as LangId[]).map((l) => (
+              <motion.button key={l} className={`lang-card ${lang === l ? 'on' : ''}`} whileHover={{ y: -6, rotate: l === 'ig' ? -2 : 2 }} whileTap={{ scale: 0.94 }} onClick={() => (sfx.pop(), setLang(l))}>
+                <span className="flag">{PACKS[l].flag}</span>
+                <b>{PACKS[l].name}</b>
+                <span className={`lang-${l}`}>{PACKS[l].native}</span>
+                <small>{l === 'ig' ? 'Ear-first: native recordings, tones, chats' : 'Kana → kanji → real reading, with voice'}</small>
+              </motion.button>
+            ))}
+          </div>
+          <Btn big onClick={() => setStep(2)}>
+            Next →
+          </Btn>
+        </motion.div>
+      )}
+      {step === 2 && (
+        <motion.div className="center-col" initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
+          <Mascot mood="think" size={100} />
+          <h2>How much English do you want?</h2>
+          <div className="stack">
+            {(
+              [
+                ['en', 'English hints', 'Meanings shown under everything. Best to start.'],
+                ['mix', 'Mixed', 'Meanings shown small and faded, so your eyes go to the target language first.'],
+                ['target', 'Immersion', 'Meanings hidden until you tap. Instructions in the target language.'],
+              ] as [HintMode, string, string][]
+            ).map(([v, t, d]) => (
+              <Card key={v} className={hint === v ? 'on' : ''} onClick={() => setHint(v)}>
+                <b>{t}</b>
+                <div className="hint">{d}</div>
+              </Card>
+            ))}
+          </div>
+          <Btn
+            big
+            kind="gold"
+            onClick={() => {
+              sfx.level();
+              setState((s) => {
+                s.onboarded = true;
+                s.lang = lang;
+                s.name = name.trim();
+                s.settings.hintMode = hint;
+              });
+            }}
+          >
+            Start learning 🚀
+          </Btn>
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
+export function Home({ go }: { go: (screen: string) => void }) {
+  const s = useStore((x) => x);
+  const lang = s.lang;
+  const pack = PACKS[lang];
+  const idx = indexPack(lang);
+  const prog = s.progress[lang];
+  const unit = pack.units[prog.unit];
+  const unitKeys = unit ? idx.unitItems.get(unit.id) ?? [] : [];
+  const unitDone = unitKeys.filter((k) => prog.introduced.includes(k)).length;
+  const due = dueKeys(lang).length;
+  const streak = liveStreak(s);
+  const todayMin = s.minutesByDate[today()] ?? 0;
+  const goalFrac = Math.min(1, todayMin / s.settings.dailyGoalMin);
+  const hour = new Date().getHours();
+  const hello = lang === 'ig' ? (hour < 12 ? 'Ụtụtụ ọma' : hour < 17 ? 'Ehihie ọma' : 'Mgbede ọma') : hour < 11 ? 'おはよう' : hour < 18 ? 'こんにちは' : 'こんばんは';
+  const mood = todayMin >= s.settings.dailyGoalMin ? 'cheer' : streak === 0 && s.lastStudyDate ? 'sad' : hour >= 22 ? 'sleepy' : 'happy';
+
+  // last 7 days
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    const k = today(d);
+    return { k, min: s.minutesByDate[k] ?? 0, day: d.toLocaleDateString(undefined, { weekday: 'narrow' }) };
+  });
+
+  return (
+    <div className="screen home">
+      <div className="home-top">
+        <div className="lang-switch">
+          {(['ig', 'ja'] as LangId[]).map((l) => (
+            <motion.button
+              key={l}
+              className={`ls ${lang === l ? 'on' : ''}`}
+              whileTap={{ scale: 0.9 }}
+              onClick={() => {
+                sfx.pop();
+                setState((x) => {
+                  x.lang = l;
+                });
+              }}
+            >
+              {PACKS[l].flag} {PACKS[l].name}
+            </motion.button>
+          ))}
+        </div>
+        <div className="streak" title="Day streak">
+          <Sprite emoji="🔥" size={28} /> <b>{streak}</b>
+        </div>
+        <div className="xp" title="Total XP">
+          <Sprite emoji="⭐" size={24} /> <b>{s.xp}</b>
+        </div>
+      </div>
+
+      <div className="hero">
+        <Mascot mood={mood} size={130} />
+        <div className="hero-text">
+          <div className={`hello lang-${lang}`}>
+            {hello}
+            {s.name ? `, ${s.name}` : ''}!
+          </div>
+          <div className="hint">
+            {todayMin >= s.settings.dailyGoalMin
+              ? 'Daily goal done. Anything more is a bonus!'
+              : streak > 0
+                ? `Keep your ${streak}-day streak going.`
+                : 'One session today starts your streak.'}
+          </div>
+          <div className="goal-ring">
+            <Bar value={goalFrac} color="linear-gradient(90deg,#ffd84d,#ff8a3d)" />
+            <small>
+              {todayMin} / {s.settings.dailyGoalMin} min today
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <motion.button className="start-btn" whileHover={{ scale: 1.03, y: -3 }} whileTap={{ scale: 0.95 }} animate={{ boxShadow: ['0 10px 0 #4b2bb8, 0 0 0 0 rgba(255,216,77,.6)', '0 10px 0 #4b2bb8, 0 0 0 16px rgba(255,216,77,0)'] }} transition={{ boxShadow: { repeat: Infinity, duration: 1.8 } }} onClick={() => (sfx.pop(), go('session'))}>
+        <span className="start-play">▶</span>
+        <span>
+          <b>Start {s.settings.sessionMinutes}-minute session</b>
+          <small>
+            {due} to review · {unit ? `Unit ${prog.unit + 1}: ${unit.title}` : 'All units done'}
+          </small>
+        </span>
+      </motion.button>
+
+      {unit && (
+        <Card className="unit-card">
+          <div className="row between">
+            <b>
+              Unit {prog.unit + 1} of {pack.units.length}
+            </b>
+            <span className="pill">Level {unit.level}</span>
+          </div>
+          <div className="unit-title">{unit.title}</div>
+          <div className="goal">🎯 {unit.goal}</div>
+          <Bar value={unitKeys.length ? unitDone / unitKeys.length : 0} color="#7bf1a8" />
+          <small className="hint">
+            {unitDone} / {unitKeys.length} items met · {knownCount(lang)} items known well
+          </small>
+        </Card>
+      )}
+
+      <div className="week">
+        {week.map((d) => (
+          <div key={d.k} className={`wd ${d.min >= s.settings.dailyGoalMin ? 'full' : d.min > 0 ? 'some' : ''} ${d.k === today() ? 'today' : ''}`}>
+            <motion.div className="wd-bar" initial={{ height: 0 }} animate={{ height: `${Math.min(100, (d.min / s.settings.dailyGoalMin) * 100)}%` }} />
+            <small>{d.day}</small>
+          </div>
+        ))}
+      </div>
+
+      <div className="quick-grid">
+        {(lang === 'ig'
+          ? [
+              ['tones', '🎵', 'Tone lab'],
+              ['chats', '💬', 'Chats'],
+              ['stories', '📖', 'Stories'],
+              ['voicebank', '🎙️', 'Voice Bank'],
+            ]
+          : [
+              ['kana', '🔤', 'Kana'],
+              ['kanji', '🈶', 'Kanji'],
+              ['readings', '📚', 'Reading'],
+              ['chats', '💬', 'Chats'],
+            ]
+        ).map(([id, e, t]) => (
+          <Card key={id} className="quick" onClick={() => go(id)}>
+            <Sprite emoji={e} size={44} />
+            <b>{t}</b>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}

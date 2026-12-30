@@ -1,0 +1,439 @@
+import { motion, AnimatePresence } from 'motion/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { LangId } from '../content/types';
+import { spriteUrl } from '../lib/assets';
+import { say, soundSource, stopAll, type SayOpts, type SoundSource } from '../lib/audio';
+import { sfx } from '../lib/sfx';
+import { getState, useSettings } from '../lib/store';
+import { strength } from '../lib/srs';
+import { canRecord, startRecording, type Recorder } from '../lib/recorder';
+import { playBlob } from '../lib/audio';
+
+// ---------- Sprite ----------
+
+export function Sprite({
+  emoji,
+  size = 64,
+  bounce = false,
+  delay = 0,
+  className = '',
+}: {
+  emoji?: string;
+  size?: number;
+  bounce?: boolean;
+  delay?: number;
+  className?: string;
+}) {
+  if (!emoji) return null;
+  const url = spriteUrl(emoji);
+  const inner = url ? (
+    <img src={url} width={size} height={size} alt={emoji} draggable={false} loading="lazy" />
+  ) : (
+    <span style={{ fontSize: size * 0.82, lineHeight: 1 }}>{emoji}</span>
+  );
+  return (
+    <motion.span
+      className={`sprite ${className}`}
+      style={{ width: size, height: size }}
+      initial={{ scale: 0, rotate: -12 }}
+      animate={bounce ? { scale: 1, rotate: 0, y: [0, -8, 0] } : { scale: 1, rotate: 0 }}
+      transition={
+        bounce
+          ? { scale: { type: 'spring', stiffness: 380, damping: 14, delay }, rotate: { delay }, y: { repeat: Infinity, duration: 2.2, delay: delay + 0.4, ease: 'easeInOut' } }
+          : { type: 'spring', stiffness: 380, damping: 14, delay }
+      }
+    >
+      {inner}
+    </motion.span>
+  );
+}
+
+// ---------- Buttons ----------
+
+export function Btn({
+  children,
+  onClick,
+  kind = 'primary',
+  disabled,
+  big,
+  className = '',
+  title,
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+  kind?: 'primary' | 'ghost' | 'good' | 'bad' | 'soft' | 'gold';
+  disabled?: boolean;
+  big?: boolean;
+  className?: string;
+  title?: string;
+}) {
+  return (
+    <motion.button
+      className={`btn btn-${kind} ${big ? 'btn-big' : ''} ${className}`}
+      whileHover={disabled ? undefined : { scale: 1.04, y: -2 }}
+      whileTap={disabled ? undefined : { scale: 0.92, y: 2 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+      disabled={disabled}
+      title={title}
+      onClick={() => {
+        if (disabled) return;
+        sfx.tap();
+        onClick?.();
+      }}
+    >
+      {children}
+    </motion.button>
+  );
+}
+
+export function IconBtn({ children, onClick, label, active }: { children: ReactNode; onClick: () => void; label: string; active?: boolean }) {
+  return (
+    <motion.button
+      className={`iconbtn ${active ? 'active' : ''}`}
+      aria-label={label}
+      title={label}
+      whileTap={{ scale: 0.85 }}
+      whileHover={{ scale: 1.1 }}
+      onClick={() => {
+        sfx.tap();
+        onClick();
+      }}
+    >
+      {children}
+    </motion.button>
+  );
+}
+
+// ---------- Target-language text with furigana / romaji / meaning ----------
+
+type Seg = { t: string; r?: string };
+const RUBY_RE = /([\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff々〆]+)\[([^\]]+)\]/g;
+
+export function parseRuby(s: string): Seg[] {
+  const out: Seg[] = [];
+  let last = 0;
+  for (const m of s.matchAll(RUBY_RE)) {
+    if (m.index! > last) out.push({ t: s.slice(last, m.index) });
+    out.push({ t: m[1], r: m[2] });
+    last = m.index! + m[0].length;
+  }
+  if (last < s.length) out.push({ t: s.slice(last) });
+  return out;
+}
+
+function kanjiKnown(lang: LangId, run: string) {
+  return [...run].every((c) => strength(`${lang}:j:${c}`) > 0.55);
+}
+
+export function Ruby({ lang, text }: { lang: LangId; text: string }) {
+  const { furigana } = useSettings();
+  const segs = parseRuby(text);
+  return (
+    <>
+      {segs.map((s, i) =>
+        s.r && furigana !== 'off' && !(furigana === 'auto' && kanjiKnown(lang, s.t)) ? (
+          <ruby key={i}>
+            {s.t}
+            <rt>{s.r}</rt>
+          </ruby>
+        ) : (
+          <span key={i}>{s.t}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+export function TText({
+  lang,
+  text,
+  romaji,
+  meaning,
+  literal,
+  size = 'md',
+  forceMeaning,
+  center,
+}: {
+  lang: LangId;
+  text: string;
+  romaji?: string;
+  meaning?: string;
+  literal?: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  forceMeaning?: boolean;
+  center?: boolean;
+}) {
+  const st = useSettings();
+  const [reveal, setReveal] = useState(false);
+  useEffect(() => setReveal(false), [text]);
+  const hideMeaning = !forceMeaning && st.hintMode === 'target' && !reveal;
+  return (
+    <div className={`ttext ttext-${size} ${center ? 'center' : ''}`}>
+      <div className={`tt-main lang-${lang}`} lang={lang}>
+        <Ruby lang={lang} text={text} />
+      </div>
+      {lang === 'ja' && st.romaji && romaji && <div className="tt-romaji">{romaji}</div>}
+      {meaning &&
+        (hideMeaning ? (
+          <button className="tt-reveal" onClick={() => setReveal(true)}>
+            👁 meaning
+          </button>
+        ) : (
+          <div className={`tt-meaning ${st.hintMode === 'mix' ? 'faint' : ''}`}>{meaning}</div>
+        ))}
+      {literal && !hideMeaning && st.hintMode !== 'target' && <div className="tt-literal">“{literal}”</div>}
+    </div>
+  );
+}
+
+// ---------- Speak button ----------
+
+const SRC_LABEL: Record<SoundSource, string> = {
+  native: 'native speaker',
+  bank: 'your Voice Bank',
+  tts: 'device voice',
+  approx: 'robot voice (approximate, tones not exact)',
+  none: 'no audio on this device',
+};
+
+export function SpeakBtn({
+  opts,
+  auto,
+  size = 'md',
+  label,
+  onDone,
+  slowToo = true,
+}: {
+  opts: SayOpts;
+  auto?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+  label?: string;
+  onDone?: () => void;
+  slowToo?: boolean;
+}) {
+  const [playing, setPlaying] = useState(false);
+  const src = soundSource(opts);
+  const run = async (slow = false) => {
+    setPlaying(true);
+    const rate = getState().settings.speechRate * (slow ? 0.65 : 1);
+    await say({ ...opts, rate });
+    setPlaying(false);
+    onDone?.();
+  };
+  const key = opts.text + (opts.audio ?? '');
+  useEffect(() => {
+    if (auto) {
+      const t = window.setTimeout(() => run(), 350);
+      return () => {
+        window.clearTimeout(t);
+        stopAll();
+      };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, auto]);
+  return (
+    <div className={`speak speak-${size}`}>
+      <motion.button
+        className={`speak-btn src-${src} ${playing ? 'playing' : ''}`}
+        whileTap={{ scale: 0.85 }}
+        whileHover={{ scale: 1.08 }}
+        animate={playing ? { scale: [1, 1.12, 1] } : { scale: 1 }}
+        transition={playing ? { repeat: Infinity, duration: 0.6 } : undefined}
+        onClick={() => run()}
+        title={`Play (${SRC_LABEL[src]})`}
+        aria-label={`Play sound, ${SRC_LABEL[src]}`}
+      >
+        {src === 'none' ? '🔇' : '🔊'}
+        {label && <span className="speak-label">{label}</span>}
+      </motion.button>
+      {slowToo && src !== 'none' && (
+        <motion.button className="speak-slow" whileTap={{ scale: 0.85 }} onClick={() => run(true)} title="Play slowly" aria-label="Play slowly">
+          🐢
+        </motion.button>
+      )}
+      {size !== 'sm' && <span className={`src-tag src-${src}`}>{src === 'native' ? '★ native' : src === 'bank' ? '🎙 voice bank' : src === 'approx' ? '🤖 approx' : src === 'none' ? 'no voice' : ''}</span>}
+    </div>
+  );
+}
+
+// ---------- Record & compare ----------
+
+export function RecordCompare({ model, onTake, compact }: { model: SayOpts; onTake?: (b: Blob) => void; compact?: boolean }) {
+  const [rec, setRec] = useState<Recorder | null>(null);
+  const [blob, setBlob] = useState<Blob | null>(null);
+  const [lvl, setLvl] = useState(0);
+  const [err, setErr] = useState('');
+  const raf = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => setBlob(null), [model.text]);
+  if (!canRecord()) return <div className="hint">Your browser can’t record here. Say it out loud anyway, it still counts!</div>;
+  const start = async () => {
+    setErr('');
+    try {
+      stopAll();
+      const r = await startRecording();
+      setRec(r);
+      sfx.pop();
+      const loop = () => {
+        setLvl(r.level());
+        raf.current = requestAnimationFrame(loop);
+      };
+      loop();
+    } catch {
+      setErr('Microphone blocked. Allow it in the browser to record yourself.');
+    }
+  };
+  const stop = async () => {
+    if (!rec) return;
+    cancelAnimationFrame(raf.current);
+    const b = await rec.stop();
+    setRec(null);
+    setLvl(0);
+    setBlob(b);
+    onTake?.(b);
+    await say(model);
+    await new Promise((r) => setTimeout(r, 250));
+    await playBlob(b);
+  };
+  return (
+    <div className={`recordbox ${compact ? 'compact' : ''}`}>
+      <motion.button
+        className={`rec-btn ${rec ? 'on' : ''}`}
+        whileTap={{ scale: 0.88 }}
+        animate={rec ? { boxShadow: `0 0 0 ${6 + lvl * 26}px rgba(255,80,120,.28)` } : { boxShadow: '0 0 0 0px rgba(255,80,120,0)' }}
+        onClick={rec ? stop : start}
+      >
+        {rec ? '■ Stop' : '🎤 Record me'}
+      </motion.button>
+      {blob && !rec && (
+        <div className="row gap">
+          <Btn kind="soft" onClick={() => playBlob(blob)}>
+            ▶ Me
+          </Btn>
+          <Btn
+            kind="soft"
+            onClick={async () => {
+              await say(model);
+              await new Promise((r) => setTimeout(r, 200));
+              await playBlob(blob);
+            }}
+          >
+            ⇄ Model then me
+          </Btn>
+        </div>
+      )}
+      {err && <div className="hint bad">{err}</div>}
+    </div>
+  );
+}
+
+// ---------- Timer ring ----------
+
+export function TimerRing({ total, left, label, size = 64 }: { total: number; left: number; label?: string; size?: number }) {
+  const r = size / 2 - 6;
+  const c = 2 * Math.PI * r;
+  const frac = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
+  const m = Math.floor(left / 60);
+  const s = Math.floor(left % 60);
+  return (
+    <div className="timer" style={{ width: size, height: size }}>
+      <svg width={size} height={size}>
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,.15)" strokeWidth="6" fill="none" />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={frac < 0.15 ? '#ff6b8b' : '#ffd84d'}
+          strokeWidth="6"
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - frac)}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          style={{ transition: 'stroke-dashoffset .9s linear' }}
+        />
+      </svg>
+      <div className="timer-text">
+        {m}:{String(s).padStart(2, '0')}
+        {label && <small>{label}</small>}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Misc ----------
+
+export function Bar({ value, color }: { value: number; color?: string }) {
+  return (
+    <div className="bar">
+      <motion.div className="bar-fill" style={{ background: color }} animate={{ width: `${Math.round(Math.max(0, Math.min(1, value)) * 100)}%` }} transition={{ type: 'spring', stiffness: 120, damping: 18 }} />
+    </div>
+  );
+}
+
+export function Header({ title, onBack, right }: { title: ReactNode; onBack?: () => void; right?: ReactNode }) {
+  return (
+    <div className="header">
+      {onBack ? (
+        <IconBtn label="Back" onClick={onBack}>
+          ←
+        </IconBtn>
+      ) : (
+        <span style={{ width: 44 }} />
+      )}
+      <h2>{title}</h2>
+      <div className="header-right">{right ?? <span style={{ width: 44 }} />}</div>
+    </div>
+  );
+}
+
+export function Pop({ children, k }: { children: ReactNode; k: string | number }) {
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={k}
+        initial={{ opacity: 0, y: 30, scale: 0.94 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: -24, scale: 0.96 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 22 }}
+        className="pop"
+      >
+        {children}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+export function Card({ children, className = '', onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
+  return (
+    <motion.div
+      className={`card ${className} ${onClick ? 'clickable' : ''}`}
+      whileHover={onClick ? { y: -4, scale: 1.015 } : undefined}
+      whileTap={onClick ? { scale: 0.97 } : undefined}
+      onClick={onClick ? () => (sfx.tap(), onClick()) : undefined}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function shuffle<T>(a: T[]): T[] {
+  const b = [...a];
+  for (let i = b.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [b[i], b[j]] = [b[j], b[i]];
+  }
+  return b;
+}
+
+export function Toast({ msg }: { msg: string | null }) {
+  return (
+    <AnimatePresence>
+      {msg && (
+        <motion.div className="toast" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}>
+          {msg}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
