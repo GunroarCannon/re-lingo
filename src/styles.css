@@ -1888,3 +1888,118 @@ textarea {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ---------- Review polish ---------- */
+/* Fredoka has no dotted Igbo vowels: Igbo text always uses Nunito */
+.lang-theme-ig .hello,
+.lang-ig,
+.lang-ig * {
+  font-family: var(--font);
+}
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.tt-reveal {
+  min-height: 36px;
+  padding: 6px 14px;
+}
+.speak-slow,
+.mini {
+  min-width: 44px;
+  min-height: 44px;
+}
+.speak-sm .speak-btn {
+  min-width: 40px;
+  min-height: 40px;
+}
+.chip.small {
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.chip.was-in {
+  border-color: var(--good);
+  background: rgba(63, 214, 139, 0.25);
+}
+.chip.was-out.on {
+  border-color: var(--bad);
+  background: rgba(255, 107, 139, 0.25);
+}
+.step-head .chip.small {
+  margin-left: 6px;
+}
+.timeup.gold {
+  background: rgba(255, 216, 77, 0.28);
+  border-color: var(--gold);
+}
+.plan-step.skip {
+  opacity: 0.45;
+}
+.intent {
+  font-family: var(--disp);
+  font-size: 1.35rem;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 10px 16px;
+}
+.say-back {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.hint.center {
+  text-align: center;
+}
+.big-phase {
+  font-family: var(--disp);
+  font-size: 1.6rem;
+}
+.record-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+}
+.record-text {
+  background: #fffaf0;
+  color: #20123f;
+  border-radius: 26px;
+  padding: 24px 18px;
+  width: 100%;
+}
+.record-text .tt-meaning {
+  color: #6a5a91;
+}
+.record-text rt {
+  color: #c74f00;
+}
+.rec-big {
+  border: 0;
+  width: 100%;
+  padding: 26px;
+  border-radius: 28px;
+  font-family: var(--disp);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #fff;
+  background: #ff4f7b;
+  box-shadow: 0 8px 0 #b32651;
+}
+.rec-big.on {
+  background: #fff;
+  color: #ff4f7b;
+  animation: pulse 0.8s infinite;
+}
+.sheet-body {
+  padding-bottom: calc(30px + env(safe-area-inset-bottom));
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-blobs span {
+    animation: none;
+  }
+}

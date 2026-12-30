@@ -98,7 +98,7 @@ describe('Re:Lingo app', () => {
     await clickText(/^Next →$/);
     await clickText(/Start learning/);
     for (const [tab, tiles] of [
-      ['Practice', ['Kana', 'Kanji', 'Graded reading', 'Chats', 'Stories', 'Phrasebook', 'Voice Bank']],
+      ['Practice', ['Audio lesson', 'Kana', 'Kanji', 'Graded reading', 'Chats', 'Stories', 'Phrasebook', 'Voice Bank']],
     ] as [string, string[]][]) {
       for (const t of tiles) {
         await clickText(new RegExp(`^${tab}$`));
@@ -106,6 +106,15 @@ describe('Re:Lingo app', () => {
         await act(async () => void (await sleep(50)));
         expect(document.querySelector('.screen')).toBeTruthy();
       }
+    }
+    // Igbo-only screens
+    await clickText(/^Home$/);
+    await clickText(/🇳🇬 Igbo/);
+    for (const t of ['Listening lab', 'Tone lab', 'Number ears', 'Audio lesson']) {
+      await clickText(/^Practice$/);
+      await clickText(new RegExp(`^${t}$`));
+      await act(async () => void (await sleep(50)));
+      expect(document.querySelector('.screen')).toBeTruthy();
     }
     await clickText(/^Progress$/);
     await clickText(/^Settings$/);

@@ -1,55 +1,176 @@
 import { motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LangId } from '../content/types';
 import { Mascot } from '../components/Mascot';
+import { sfx } from '../lib/sfx';
 import { Btn, Card, Header, SpeakBtn, Sprite, TText } from '../components/ui';
 import { hasVoice, igboRespell, pickVoice, playBlob, say } from '../lib/audio';
 import { bankKeys, deleteRecording, getRecording, putRecording, refreshBankKeys } from '../lib/db';
 import { indexPack, itemKey, PACKS } from '../lib/packs';
 import { canRecord, startRecording, type Recorder } from '../lib/recorder';
 import { knownCount } from '../lib/srs';
-import { exportState, importState, resetAll, setState, today, useStore } from '../lib/store';
+import { exportState, getState, importState, resetAll, setState, today, useStore } from '../lib/store';
 import { installPrompt, promptInstall } from '../lib/install';
+import { notify } from '../lib/notify';
+import { lineOpts } from '../lib/packs';
 
 // ---------- Voice Bank ----------
+
+interface BankRow {
+  key: string;
+  text: string;
+  meaning: string;
+  romaji?: string;
+  emoji?: string;
+}
+
+function bankRows(lang: LangId, filter: 'mine' | 'lines' | 'recorded' | 'all', introduced: string[]): BankRow[] {
+  const pack = PACKS[lang];
+  const items: BankRow[] = [
+    ...pack.words.filter((w) => !w.audio).map((w) => ({ key: itemKey(lang, 'w', w.id), text: w.term, meaning: w.meaning, romaji: w.romaji, emoji: w.emoji })),
+    ...pack.phrases.filter((p) => !p.audio).map((p) => ({ key: itemKey(lang, 'p', p.id), text: p.text, meaning: p.meaning, romaji: p.romaji })),
+  ];
+  if (filter === 'mine') return items.filter((r) => introduced.includes(r.key)).reverse();
+  if (filter === 'lines') {
+    const level = pack.units[Math.min(getState().progress[lang].unit, pack.units.length - 1)]?.level ?? 1;
+    const out: BankRow[] = [];
+    const seen = new Set<string>();
+    const push = (text: string, meaning: string, romaji?: string, reading?: string) => {
+      const o = lineOpts(lang, text, reading);
+      if (o.audio || seen.has(o.bankKey)) return;
+      seen.add(o.bankKey);
+      out.push({ key: o.bankKey, text, meaning, romaji });
+    };
+    for (const d of pack.dialogues.filter((d) => d.level <= level + 1))
+      for (const n of Object.values(d.nodes)) if (n.speaker === 'npc') push(n.text, n.meaning, n.romaji, n.reading);
+    for (const st of pack.stories.filter((x) => x.level <= level + 1)) for (const pg of st.pages) push(pg.text, pg.meaning, pg.romaji, pg.reading);
+    return out;
+  }
+  if (filter === 'recorded') return items.filter((r) => bankKeys.has(r.key));
+  return items;
+}
+
+async function blobToDataUrl(b: Blob): Promise<string> {
+  return new Promise((res) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.readAsDataURL(b);
+  });
+}
 
 export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }) {
   const pack = PACKS[lang];
   const introduced = useStore((s) => s.progress[lang].introduced);
   const [who, setWho] = useState(() => localStorage.getItem('relingo.voice.who') ?? '');
-  const [filter, setFilter] = useState<'mine' | 'all' | 'recorded'>('mine');
+  const [filter, setFilter] = useState<'mine' | 'lines' | 'recorded' | 'all'>('mine');
   const [rec, setRec] = useState<{ key: string; r: Recorder } | null>(null);
-  const [, force] = useState(0);
+  const [mode, setMode] = useState<number | null>(null); // record mode: index into rows
+  const [ver, force] = useState(0);
+  const recRef = useRef<Recorder | null>(null);
   useEffect(() => {
     refreshBankKeys().then(() => force((x) => x + 1));
+    return () => {
+      recRef.current?.stop();
+    };
   }, []);
-  const rows = useMemo(() => {
-    const all = [
-      ...pack.words.map((w) => ({ key: itemKey(lang, 'w', w.id), text: w.term, meaning: w.meaning, romaji: w.romaji, native: !!w.audio, emoji: w.emoji })),
-      ...pack.phrases.map((p) => ({ key: itemKey(lang, 'p', p.id), text: p.text, meaning: p.meaning, romaji: p.romaji, native: !!p.audio, emoji: undefined })),
-    ].filter((r) => !r.native);
-    if (filter === 'mine') return all.filter((r) => introduced.includes(r.key)).slice(-60).reverse();
-    if (filter === 'recorded') return all.filter((r) => bankKeys.has(r.key));
-    return all;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter, introduced, lang, rec]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rows = useMemo(() => bankRows(lang, filter, introduced), [filter, introduced, lang, ver]);
 
   const start = async (key: string) => {
+    if (recRef.current) return;
     try {
       const r = await startRecording();
+      recRef.current = r;
       setRec({ key, r });
     } catch {
       alert('The microphone is blocked. Allow it in your browser settings to record.');
     }
   };
-  const stop = async (text: string) => {
-    if (!rec) return;
-    const blob = await rec.r.stop();
+  const stop = async (text: string, autoplay = true) => {
+    const r = recRef.current;
+    if (!r || !rec) return;
+    recRef.current = null;
+    const blob = await r.stop();
     await putRecording('bank:' + rec.key, { blob, text, by: who || 'someone', at: Date.now() });
     await refreshBankKeys();
     setRec(null);
-    playBlob(blob);
+    force((x) => x + 1);
+    if (autoplay) await playBlob(blob);
   };
+
+  const exportBank = async () => {
+    const keys = [...bankKeys].filter((k) => k.startsWith(lang + ':'));
+    const out = [];
+    for (const k of keys) {
+      const r = await getRecording('bank:' + k);
+      if (r) out.push({ key: k, text: r.text, by: r.by, at: r.at, data: await blobToDataUrl(r.blob) });
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ relingoVoiceBank: 1, lang, items: out })], { type: 'application/json' }));
+    a.download = `relingo-voicebank-${lang}-${today()}.json`;
+    a.click();
+  };
+  const importBank = async (f: File) => {
+    try {
+      const j = JSON.parse(await f.text()) as { relingoVoiceBank: number; items: { key: string; text: string; by: string; at: number; data: string }[] };
+      if (!j.relingoVoiceBank) throw new Error('bad');
+      for (const it of j.items) {
+        const blob = await (await fetch(it.data)).blob();
+        await putRecording('bank:' + it.key, { blob, text: it.text, by: it.by, at: it.at });
+      }
+      await refreshBankKeys();
+      force((x) => x + 1);
+      alert(`${j.items.length} recordings imported.`);
+    } catch {
+      alert('That file is not a Re:Lingo Voice Bank backup.');
+    }
+  };
+
+  // ---- Record mode: big text, one tap per line, auto-advance ----
+  if (mode !== null) {
+    const todo = rows.filter((r) => !bankKeys.has(r.key));
+    const r = todo[mode];
+    return (
+      <div className="screen">
+        <Header title="Record mode" onBack={() => setMode(null)} />
+        {!r ? (
+          <div className="empty">
+            <Mascot mood="cheer" size={100} />
+            <p>All done. Thank {who || 'your speaker'}!</p>
+            <Btn big onClick={() => setMode(null)}>
+              Back
+            </Btn>
+          </div>
+        ) : (
+          <div className="record-mode">
+            <div className="hint">
+              Hand the phone to {who || 'your speaker'}. Line {mode + 1} of {todo.length}.
+            </div>
+            <div className={`record-text lang-${lang}`}>
+              <TText lang={lang} text={r.text} romaji={r.romaji} meaning={r.meaning} size="xl" center forceMeaning />
+            </div>
+            <motion.button
+              className={`rec-big ${rec ? 'on' : ''}`}
+              whileTap={{ scale: 0.9 }}
+              onClick={async () => {
+                if (rec) {
+                  await stop(r.text, false);
+                  sfx.good();
+                } else start(r.key);
+              }}
+            >
+              {rec ? '■ Done' : '🎙 Tap and read it'}
+            </motion.button>
+            <div className="row gap center">
+              <Btn kind="ghost" onClick={() => setMode(mode + 1)}>
+                Skip this one
+              </Btn>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="screen">
@@ -60,7 +181,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
           <div>
             <b>Record the people around you.</b>
             <p className="hint">
-              Ask a parent, relative or friend who speaks {pack.name} to read a word or phrase. Their recording replaces the robot voice everywhere in the app, and stays on this device. Hearing voices from your own community is the best ear training there is.
+              Ask a parent, relative or friend who speaks {pack.name} to read words, phrases and chat lines. Their voice replaces the robot voice everywhere in the app (in lessons, chats and stories) and stays on this device.
             </p>
           </div>
         </div>
@@ -73,11 +194,26 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
             localStorage.setItem('relingo.voice.who', e.target.value);
           }}
         />
+        <div className="row gap wrap" style={{ marginTop: 10 }}>
+          <Btn kind="gold" disabled={!canRecord()} onClick={() => setMode(0)}>
+            🎙 Record mode ({rows.filter((r) => !bankKeys.has(r.key)).length} to go)
+          </Btn>
+          <Btn kind="soft" onClick={exportBank}>
+            ⬇ Save recordings
+          </Btn>
+          <label className="btn btn-soft filebtn">
+            ⬆ Load
+            <input type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importBank(e.target.files[0])} />
+          </label>
+        </div>
       </Card>
       {!canRecord() && <div className="hint bad">This browser can’t record audio.</div>}
       <div className="seg">
         <button className={filter === 'mine' ? 'on' : ''} onClick={() => setFilter('mine')}>
-          Learned so far
+          Learned
+        </button>
+        <button className={filter === 'lines' ? 'on' : ''} onClick={() => setFilter('lines')}>
+          Chat & story lines
         </button>
         <button className={filter === 'recorded' ? 'on' : ''} onClick={() => setFilter('recorded')}>
           Recorded ({bankKeys.size})
@@ -101,6 +237,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
                 <>
                   <button
                     className="mini"
+                    aria-label="Play recording"
                     onClick={async () => {
                       const x = await getRecording('bank:' + r.key);
                       if (x) playBlob(x.blob);
@@ -110,7 +247,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
                   </button>
                   <button
                     className="mini"
-                    title="Delete recording"
+                    aria-label="Delete recording"
                     onClick={async () => {
                       await deleteRecording('bank:' + r.key);
                       await refreshBankKeys();
@@ -123,6 +260,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
               )}
               <motion.button
                 className={`mini rec ${recording ? 'on' : ''}`}
+                aria-label={recording ? 'Stop recording' : 'Record'}
                 whileTap={{ scale: 0.85 }}
                 disabled={!!rec && !recording}
                 onClick={() => (recording ? stop(r.text) : start(r.key))}
@@ -297,6 +435,17 @@ export function Settings({ go }: { go: (s: string) => void }) {
   return (
     <div className="screen">
       <Header title="Settings" />
+      {!canInstall && /iPhone|iPad|iPod/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && (
+        <Card className="install-card">
+          <div className="row gap">
+            <Sprite emoji="📲" size={44} />
+            <div className="grow">
+              <b>Install on iPhone or iPad</b>
+              <div className="hint">In Safari, tap Share, then “Add to Home Screen”. Installed, it works offline and Safari keeps your progress safe.</div>
+            </div>
+          </div>
+        </Card>
+      )}
       {canInstall && (
         <Card className="install-card">
           <div className="row gap">
@@ -383,6 +532,7 @@ export function Settings({ go }: { go: (s: string) => void }) {
         <label className="toggle">
           <input type="checkbox" checked={st.approxIgboVoice} onChange={(e) => set('approxIgboVoice', e.target.checked)} /> Robot voice for Igbo words with no recording
         </label>
+        <div className="hint">No sound on iPhone? Check the silent switch and the volume.</div>
         <div className="hint">
           No device ships a real Igbo voice yet. Native recordings (★) always play first, then your Voice Bank, then this approximate voice, which gets vowels roughly right but not tones.
         </div>
@@ -408,7 +558,7 @@ export function Settings({ go }: { go: (s: string) => void }) {
             onClick={async () => {
               if ('Notification' in window) {
                 const p = await Notification.requestPermission();
-                if (p === 'granted') new Notification('Re:Lingo', { body: 'Reminders are on. See you at practice time!', icon: 'icons/icon-192.png' });
+                if (p === 'granted') notify('Reminders are on. See you at practice time!');
               }
             }}
           >

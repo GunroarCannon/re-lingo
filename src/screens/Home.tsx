@@ -206,16 +206,16 @@ export function Home({ go }: { go: (screen: string) => void }) {
       <div className="quick-grid">
         {(lang === 'ig'
           ? [
+              ['audiolesson', '🚶🏾', 'Audio lesson'],
+              ['listening', '🎧', 'Listening'],
               ['tones', '🎵', 'Tone lab'],
-              ['chats', '💬', 'Chats'],
-              ['stories', '📖', 'Stories'],
               ['voicebank', '🎙️', 'Voice Bank'],
             ]
           : [
+              ['audiolesson', '🚶', 'Audio lesson'],
               ['kana', '🔤', 'Kana'],
               ['kanji', '🈶', 'Kanji'],
               ['readings', '📚', 'Reading'],
-              ['chats', '💬', 'Chats'],
             ]
         ).map(([id, e, t]) => (
           <Card key={id} className="quick" onClick={() => go(id)}>

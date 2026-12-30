@@ -116,8 +116,10 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
           return { label: o.kind === 'k' ? o.data.char : '', correct, item: o };
         case 'kanjiMeaning':
           return { label: itemMeaning(o), correct, item: o };
-        case 'kanjiReading':
-          return { label: o.kind === 'j' ? (o.data.examples[0]?.reading ?? '') : '', correct, item: o };
+        case 'kanjiReading': {
+          const n = o === item ? (getState().cards[item.key]?.seen ?? 0) : 0;
+          return { label: o.kind === 'j' ? (o.data.examples[n % Math.max(1, o.data.examples.length)]?.reading ?? '') : '', correct, item: o };
+        }
         default:
           return { label: itemMeaning(o), correct, item: o };
       }
@@ -194,7 +196,7 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
           </div>
         );
       case 'kanjiReading': {
-        const ex = item.kind === 'j' ? item.data.examples[0] : undefined;
+        const ex = item.kind === 'j' ? item.data.examples[(getState().cards[item.key]?.seen ?? 0) % Math.max(1, item.data.examples.length)] : undefined;
         return (
           <div className="q-prompt">
             <div className="q-instr">How is this word read?</div>
@@ -328,6 +330,7 @@ export function LearnCard({ lang, item, onNext }: { lang: LangId; item: Item; on
           literal={item.kind === 'p' ? item.data.literal : undefined}
           size="lg"
           center
+          forceMeaning
         />
       )}
       {item.kind === 'w' && item.data.reading && lang === 'ig' && <div className="tone-reading">tones: {item.data.reading}</div>}

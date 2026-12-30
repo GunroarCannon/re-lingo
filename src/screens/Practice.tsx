@@ -17,6 +17,8 @@ export function PracticeHub({ lang, go }: { lang: LangId; go: (s: string) => voi
   const tiles =
     lang === 'ig'
       ? [
+          ['audiolesson', '🚶🏾', 'Audio lesson', 'Hands-free: hear English, say it in Igbo, hear the answer.'],
+          ['listening', '🎧', 'Listening lab', 'Real native recordings: gist, words, then shadow.'],
           ['tones', '🎵', 'Tone lab', 'Hear how pitch changes meaning, with native recordings.'],
           ['numbers', '🔢', 'Number ears', 'Hear a number, tap it. Real voice.'],
           ['chats', '💬', 'Chats', 'Role-play everyday conversations.'],
@@ -27,6 +29,7 @@ export function PracticeHub({ lang, go }: { lang: LangId; go: (s: string) => voi
           ['voicebank', '🎙️', 'Voice Bank', 'Record family or friends saying phrases.'],
         ]
       : [
+          ['audiolesson', '🚶', 'Audio lesson', 'Hands-free: hear English, say it in Japanese, hear the answer.'],
           ['kana', '🔤', 'Kana', 'Hiragana & katakana charts and drills.'],
           ['kanji', '🈶', 'Kanji', 'N5–N4 kanji with memory hooks.'],
           ['readings', '📚', 'Graded reading', 'From kana-only to no furigana.'],

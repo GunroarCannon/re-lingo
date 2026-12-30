@@ -1,0 +1,286 @@
+import { motion } from 'motion/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { LangId } from '../content/types';
+import { igListening, type ListenTask } from '../content/ig/listening';
+import { Mascot } from '../components/Mascot';
+import { sayOpts } from '../components/Quiz';
+import { Btn, Card, Header, RecordCompare, shuffle, SpeakBtn, Sprite, TText } from '../components/ui';
+import { playClip, say, sayEnglish, soundSource, stopAll } from '../lib/audio';
+import { indexPack, itemMeaning, itemText, PACKS, type Item } from '../lib/packs';
+import { sfx } from '../lib/sfx';
+import { getState, logStudy } from '../lib/store';
+
+// ---------- Igbo listening lab ----------
+
+export function ListeningLab({ onBack }: { onBack: () => void }) {
+  const [open, setOpen] = useState<ListenTask | null>(null);
+  const done = useMemo(() => JSON.parse(localStorage.getItem('relingo.listenDone') ?? '[]') as string[], [open]);
+  if (open) return <ListenTaskView task={open} onBack={() => setOpen(null)} />;
+  return (
+    <div className="screen">
+      <Header title="Listening lab" onBack={onBack} />
+      <div className="hint">Real recordings from a native speaker. Listen for the gist first, then the words, then shadow.</div>
+      <div className="stack">
+        {igListening.map((t) => (
+          <Card key={t.audio} className="list-row" onClick={() => setOpen(t)}>
+            <Sprite emoji="🎧" size={40} />
+            <div className="grow">
+              <b>{t.title}</b>
+            </div>
+            <span className="pill">{done.includes(t.audio) ? '✓' : `L${t.level}`}</span>
+          </Card>
+        ))}
+      </div>
+      <div className="credit">Recordings: Chizoba Obasi, CC BY 4.0.</div>
+    </div>
+  );
+}
+
+function ListenTaskView({ task, onBack }: { task: ListenTask; onBack: () => void }) {
+  const clip = PACKS.ig.audio[task.audio];
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  const [gist, setGist] = useState<number | null>(null);
+  const [plays, setPlays] = useState(0);
+  const chips = useMemo(() => shuffle([...task.heard.map((w) => ({ w, in: true })), ...task.notHeard.map((w) => ({ w, in: false }))]), [task]);
+  const [tapped, setTapped] = useState<string[]>([]);
+  const [checked, setChecked] = useState(false);
+  const play = async (rate = 1) => {
+    setPlays((p) => p + 1);
+    await playClip(clip, rate);
+  };
+  useEffect(() => () => stopAll(), []);
+  const right = chips.filter((c) => c.in === tapped.includes(c.w)).length;
+  return (
+    <div className="screen">
+      <Header title={task.title} onBack={onBack} />
+      <div className="dots">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={i === stage ? 'on' : i < stage ? 'done' : ''} />
+        ))}
+      </div>
+      <div className="center-col">
+        <Mascot mood={stage === 2 ? 'cheer' : 'think'} size={70} talk />
+        <div className="row gap">
+          <Btn big kind="gold" onClick={() => play()}>
+            🔊 Play
+          </Btn>
+          <Btn kind="soft" onClick={() => play(0.75)}>
+            🐢 Slower
+          </Btn>
+        </div>
+        <small className="hint">Played {plays}×. Two or three listens is normal.</small>
+      </div>
+      {stage === 0 && (
+        <Card>
+          <b>1. The gist</b>
+          <p>{task.gist.q}</p>
+          <div className="opts">
+            {task.gist.options.map((o, i) => (
+              <button
+                key={o}
+                className={`opt ${gist === null ? '' : i === task.gist.answer ? 'right' : gist === i ? 'wrong' : 'dim'}`}
+                onClick={() => {
+                  if (gist !== null) return;
+                  setGist(i);
+                  if (i === task.gist.answer) sfx.good();
+                  else sfx.bad();
+                }}
+              >
+                <span className="opt-label">{o}</span>
+              </button>
+            ))}
+          </div>
+          {gist !== null && (
+            <Btn big onClick={() => setStage(1)}>
+              Next: catch the words →
+            </Btn>
+          )}
+        </Card>
+      )}
+      {stage === 1 && (
+        <Card>
+          <b>2. Tap every word you hear</b>
+          <div className="chips">
+            {chips.map((c) => (
+              <button
+                key={c.w}
+                className={`chip lang-ig ${tapped.includes(c.w) ? 'on' : ''} ${checked ? (c.in ? 'was-in' : 'was-out') : ''}`}
+                onClick={() => !checked && setTapped(tapped.includes(c.w) ? tapped.filter((x) => x !== c.w) : [...tapped, c.w])}
+              >
+                {c.w}
+              </button>
+            ))}
+          </div>
+          {!checked ? (
+            <Btn big onClick={() => (setChecked(true), right === chips.length ? sfx.good() : sfx.pop())}>
+              Check
+            </Btn>
+          ) : (
+            <>
+              <div className="hint">
+                {right} of {chips.length} right. Green words were in the clip.
+              </div>
+              <Btn big onClick={() => setStage(2)}>
+                Next: read and shadow →
+              </Btn>
+            </>
+          )}
+        </Card>
+      )}
+      {stage === 2 && (
+        <Card>
+          <b>3. Read along, then shadow it</b>
+          <TText lang="ig" text={clip.text} meaning={task.translation} size="md" forceMeaning />
+          <RecordCompare model={{ lang: 'ig', text: clip.text, audio: task.audio }} />
+          <Btn
+            big
+            kind="good"
+            onClick={() => {
+              const d = JSON.parse(localStorage.getItem('relingo.listenDone') ?? '[]') as string[];
+              if (!d.includes(task.audio)) localStorage.setItem('relingo.listenDone', JSON.stringify([...d, task.audio]));
+              onBack();
+            }}
+          >
+            Done ✓
+          </Btn>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+// ---------- Hands-free audio lesson ----------
+
+/** Lines for the audio lesson: what you've learned, plus the current unit, all with sound. */
+function lessonItems(lang: LangId): Item[] {
+  const idx = indexPack(lang);
+  const prog = getState().progress[lang];
+  const unit = idx.pack.units[Math.min(prog.unit, idx.pack.units.length - 1)];
+  const intro = prog.introduced.map((k) => idx.items.get(k)).filter(Boolean) as Item[];
+  const current = (idx.unitItems.get(unit?.id ?? '') ?? []).map((k) => idx.items.get(k)!).filter(Boolean);
+  const pool = [...intro.slice(-20), ...current].filter((it, i, a) => (it.kind === 'w' || it.kind === 'p') && a.indexOf(it) === i);
+  const playable = pool.filter((it) => soundSource(sayOpts(lang, it)) !== 'none');
+  // phrases first, real voices first
+  return shuffle(playable)
+    .sort((a, b) => Number(b.kind === 'p') - Number(a.kind === 'p'))
+    .slice(0, 12);
+}
+
+const wait = (ms: number, alive: () => boolean) =>
+  new Promise<void>((r) => {
+    const t0 = Date.now();
+    const tick = () => (!alive() || Date.now() - t0 >= ms ? r() : setTimeout(tick, 100));
+    tick();
+  });
+
+export function AudioLesson({ lang, onBack }: { lang: LangId; onBack: () => void }) {
+  const [items] = useState(() => lessonItems(lang));
+  const [i, setI] = useState(0);
+  const [phase, setPhase] = useState<'idle' | 'prompt' | 'you' | 'answer' | 'again' | 'done'>('idle');
+  const [showText, setShowText] = useState(false);
+  const [gap, setGap] = useState(4);
+  const run = useRef(0);
+  const started = useRef(0);
+  useEffect(
+    () => () => {
+      run.current++;
+      stopAll();
+    },
+    [],
+  );
+
+  const start = async (from = i) => {
+    const me = ++run.current;
+    const alive = () => run.current === me;
+    if (!started.current) started.current = Date.now();
+    for (let k = from; k < items.length && alive(); k++) {
+      const it = items[k];
+      setI(k);
+      setPhase('prompt');
+      await sayEnglish(`How do you say: ${itemMeaning(it)}`);
+      if (!alive()) return;
+      setPhase('you');
+      sfx.tick();
+      await wait(gap * 1000 + Math.min(3000, itemText(it).length * 60), alive);
+      if (!alive()) return;
+      setPhase('answer');
+      await say(sayOpts(lang, it));
+      await wait(1200, alive);
+      if (!alive()) return;
+      setPhase('again');
+      await say({ ...sayOpts(lang, it), rate: getState().settings.speechRate * 0.8 });
+      await wait(1500, alive);
+    }
+    if (alive()) {
+      setPhase('done');
+      sfx.level();
+      const m = Math.round((Date.now() - started.current) / 60000);
+      if (m > 0) logStudy(m, items.length * 3);
+    }
+  };
+  const pause = () => {
+    run.current++;
+    stopAll();
+    setPhase('idle');
+  };
+
+  const it = items[i];
+  if (!items.length)
+    return (
+      <div className="screen">
+        <Header title="Audio lesson" onBack={onBack} />
+        <div className="empty">
+          <Mascot mood="think" size={90} />
+          <p>Nothing with sound to practise yet. Do a session first, or turn on the Igbo robot voice in Settings.</p>
+        </div>
+      </div>
+    );
+  return (
+    <div className="screen">
+      <Header title="Audio lesson" onBack={onBack} />
+      <Card>
+        <b>Hands-free speaking practice</b>
+        <p className="hint">You hear the English, then you have a few seconds to say it out loud in {PACKS[lang].name} before the answer plays twice. Great for walks, cooking or the bus. Put the phone down and talk.</p>
+        <label className="field">
+          Thinking time: <b>{gap} s</b>
+          <input type="range" min={2} max={8} value={gap} onChange={(e) => setGap(+e.target.value)} />
+        </label>
+      </Card>
+      <div className="center-col">
+        <motion.div animate={phase === 'you' ? { scale: [1, 1.08, 1] } : { scale: 1 }} transition={{ repeat: Infinity, duration: 1 }}>
+          <Mascot mood={phase === 'you' ? 'wow' : phase === 'done' ? 'cheer' : 'happy'} size={120} talk={phase === 'answer' || phase === 'again'} />
+        </motion.div>
+        <div className="big-phase">
+          {phase === 'idle' && 'Ready when you are'}
+          {phase === 'prompt' && '👂 Listen…'}
+          {phase === 'you' && '🎤 Your turn: say it!'}
+          {(phase === 'answer' || phase === 'again') && '✅ Here’s how it sounds'}
+          {phase === 'done' && 'Lesson complete!'}
+        </div>
+        {it && phase !== 'done' && (
+          <>
+            <div className="hint">
+              {i + 1} / {items.length} · {itemMeaning(it)}
+            </div>
+            {(showText || phase === 'answer' || phase === 'again') && <TText lang={lang} text={itemText(it)} center />}
+          </>
+        )}
+        <div className="row gap wrap center">
+          {phase === 'idle' || phase === 'done' ? (
+            <Btn big kind="gold" onClick={() => start(phase === 'done' ? 0 : i)}>
+              ▶ {phase === 'done' ? 'Again' : i > 0 ? 'Continue' : 'Start'}
+            </Btn>
+          ) : (
+            <Btn big kind="soft" onClick={pause}>
+              ⏸ Pause
+            </Btn>
+          )}
+          <Btn kind="ghost" onClick={() => setShowText(!showText)}>
+            {showText ? 'Hide text' : 'Show text'}
+          </Btn>
+        </div>
+        {it && phase === 'idle' && <SpeakBtn opts={sayOpts(lang, it)} size="sm" />}
+      </div>
+    </div>
+  );
+}

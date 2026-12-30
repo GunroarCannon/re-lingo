@@ -1,13 +1,15 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Sprite, Toast } from './components/ui';
 import { refreshBankKeys } from './lib/db';
+import { notify } from './lib/notify';
 import { sfx } from './lib/sfx';
 import { getState, today, useStore } from './lib/store';
 import { Home, Onboarding } from './screens/Home';
 import { About, Settings, Stats, VoiceBank } from './screens/More';
 import { ChatsList, Drill, KanaScreen, KanjiScreen, Library, NumberEars, PracticeHub, ReadingsList, StoriesList, ToneLab } from './screens/Practice';
 import { Session } from './screens/Session';
+import { AudioLesson, ListeningLab } from './screens/Listen';
 
 type Tab = 'home' | 'practice' | 'stats' | 'settings';
 
@@ -35,8 +37,8 @@ export default function App() {
       const key = 'relingo.reminded.' + today();
       if (now.getHours() * 60 + now.getMinutes() >= h * 60 + m && !s.minutesByDate[today()] && !localStorage.getItem(key)) {
         localStorage.setItem(key, '1');
-        if ('Notification' in window && Notification.permission === 'granted') new Notification('Re:Lingo', { body: 'Fifteen minutes? Your streak is waiting 🔥', icon: 'icons/icon-192.png' });
         setToast('⏰ Practice time! One session keeps the streak alive.');
+        notify('Fifteen minutes? Your streak is waiting 🔥');
         window.setTimeout(() => setToast(null), 5000);
       }
     }, 30000);
@@ -81,6 +83,10 @@ export default function App() {
         return <Library lang={lang} onBack={back} />;
       case 'voicebank':
         return <VoiceBank lang={lang} onBack={back} />;
+      case 'listening':
+        return <ListeningLab onBack={back} />;
+      case 'audiolesson':
+        return <AudioLesson key={lang} lang={lang} onBack={back} />;
       case 'about':
         return <About onBack={back} />;
       default:
@@ -92,6 +98,7 @@ export default function App() {
     tab === 'home' ? <Home go={go} /> : tab === 'practice' ? <PracticeHub lang={lang} go={go} /> : tab === 'stats' ? <Stats /> : <Settings go={go} />;
 
   return (
+    <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>
     <div className={`app lang-theme-${lang}`}>
       <div className="bg-blobs" aria-hidden>
         <span />
@@ -138,5 +145,6 @@ export default function App() {
       )}
       <Toast msg={toast} />
     </div>
+    </MotionConfig>
   );
 }
