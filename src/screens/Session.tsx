@@ -6,7 +6,7 @@ import { ChatPlayer } from '../components/Chat';
 import { Mascot, type Mood } from '../components/Mascot';
 import { LearnCard, pickMode, QuizCard, sayOpts, romajiOf, type QuizMode } from '../components/Quiz';
 import { ReadingPlayer, StoryPlayer } from '../components/Story';
-import { Bar, Btn, IconBtn, Pop, RecordCompare, SpeakBtn, TimerRing, TText } from '../components/ui';
+import { Bar, Btn, IconBtn, Pop, RecordCompare, Ruby, shuffle, SpeakBtn, TimerRing, TText } from '../components/ui';
 import { cancelSequences, playSequence, say, soundSource, stopAll, wait } from '../lib/audio';
 import { focus } from '../lib/focus';
 import { indexPack, itemAudio, itemMeaning, itemText, type Item } from '../lib/packs';
@@ -15,16 +15,17 @@ import { addCard, dueKeys } from '../lib/srs';
 import { getState, liveStreak, logStudy, setState, today, useStore } from '../lib/store';
 import { AkwaGame } from './Practice';
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, Check, CheckCircle2, Flame, Headphones, Home, MessageCircle, MoodFace, Pause, Play, Repeat, RotateCcw, Sparkles, Target, Timer, Trophy, X } from '../components/Icon';
+import { BookOpen, Check, CheckCircle2, Flame, Headphones, Home, Layers, MessageCircle, MoodFace, Pause, Play, Repeat, RotateCcw, Sparkles, Target, Timer, Trophy, X } from '../components/Icon';
 import { lastDone, markDone, syncUnit } from '../lib/progress';
 
-type StepId = 'review' | 'learn' | 'shadow' | 'chat' | 'story' | 'checkin';
+type StepId = 'review' | 'learn' | 'shadow' | 'chat' | 'story' | 'recap' | 'checkin';
 const STEPS: { id: StepId; label: string; icon: LucideIcon; share: number; why: string }[] = [
   { id: 'review', label: 'Warm-up review', icon: Repeat, share: 0.2, why: 'Pulling words back from memory, right before you would forget them, is what makes them stick.' },
   { id: 'learn', label: 'New words', icon: Sparkles, share: 0.22, why: 'A few new items at a time, each heard, said aloud and tested straight away.' },
   { id: 'shadow', label: 'Listen & shadow', icon: Headphones, share: 0.18, why: 'Listen first, then speak along with the voice. Copy the melody before the words.' },
   { id: 'chat', label: 'Chat', icon: MessageCircle, share: 0.22, why: 'Use what you know in a real exchange. Say your reply out loud.' },
   { id: 'story', label: 'Story time', icon: BookOpen, share: 0.13, why: 'Lots of easy, understandable input: the engine of fluency.' },
+  { id: 'recap', label: 'Quick recap', icon: Layers, share: 0.05, why: 'Today’s new words once more after a break. Remembering after a gap is what makes them last.' },
   { id: 'checkin', label: 'Check-in', icon: CheckCircle2, share: 0.05, why: 'Notice how it went, so the next session can aim at what felt hard.' },
 ];
 
@@ -58,6 +59,7 @@ export const hasResumable = (lang: LangId) => !!loadSaved(lang);
 function stepEmpty(id: StepId, lang: LangId): boolean {
   if (id === 'review') return dueKeys(lang).length === 0 && getState().progress[lang].introduced.filter((k) => !k.includes(':g:')).length === 0;
   if (id === 'shadow') return shadowLines(lang).length === 0;
+  if (id === 'recap') return learnedToday(lang).length === 0;
   return false;
 }
 
@@ -267,6 +269,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
         {step.id === 'shadow' && <ShadowStep lang={lang} onStats={add} onDone={next} />}
         {step.id === 'chat' && <ChatStep lang={lang} onStats={add} onDone={next} />}
         {step.id === 'story' && <StoryStep lang={lang} onStats={add} onDone={next} />}
+        {step.id === 'recap' && <RecapStep lang={lang} onStats={add} onDone={next} />}
         {step.id === 'checkin' && (
           <CheckinStep
             lang={lang}
@@ -370,11 +373,65 @@ export function nextNewItems(lang: LangId, n: number): { unit: number; items: It
   return { unit: idx.pack.units.length, items: [] };
 }
 
+// The day's new items are saved, so a reload continues the same batch instead of starting a second one.
+const LKEY = 'relingo.learnToday';
+type LearnToday = { date: string; lang: LangId; unit: number; keys: string[] };
+export function learnedToday(lang: LangId): string[] {
+  try {
+    const t = JSON.parse(localStorage.getItem(LKEY) ?? 'null') as LearnToday | null;
+    if (!t || t.date !== today() || t.lang !== lang) return [];
+    const intro = new Set(getState().progress[lang].introduced);
+    return t.keys.filter((k) => intro.has(k));
+  } catch {
+    return [];
+  }
+}
+function todaysItems(lang: LangId, per: number): { unit: number; items: Item[] } {
+  const idx = indexPack(lang);
+  try {
+    const t = JSON.parse(localStorage.getItem(LKEY) ?? 'null') as LearnToday | null;
+    if (t && t.date === today() && t.lang === lang) {
+      const intro = new Set(getState().progress[lang].introduced);
+      const left = t.keys.filter((k) => !intro.has(k)).map((k) => idx.items.get(k)).filter(Boolean) as Item[];
+      if (left.length) return { unit: t.unit, items: left };
+    }
+  } catch {
+    /* fall through */
+  }
+  const r = nextNewItems(lang, per);
+  try {
+    const prev = JSON.parse(localStorage.getItem(LKEY) ?? 'null') as LearnToday | null;
+    const keep = prev && prev.date === today() && prev.lang === lang ? prev.keys : [];
+    localStorage.setItem(LKEY, JSON.stringify({ date: today(), lang, unit: r.unit, keys: [...keep, ...r.items.map((i) => i.key)] }));
+  } catch {
+    /* ignore */
+  }
+  return r;
+}
+
+/** First quiz on a brand-new item: recognition (what does it mean / which sound). */
+function firstMode(lang: LangId, it: Item): QuizMode {
+  if (it.kind === 'k') return 'kana';
+  if (it.kind === 'j') return 'kanjiMeaning';
+  const src = soundSource(sayOpts(lang, it));
+  if (lang === 'ig') return src === 'native' || src === 'bank' ? 'listen' : 'read';
+  return 'read';
+}
+/** Later quiz on the same item: harder, the other direction. */
+function secondMode(lang: LangId, it: Item): QuizMode {
+  if (it.kind === 'k') return soundSource(sayOpts(lang, it)) !== 'none' && !/[っッー]/.test(it.data.char) ? 'kanaSound' : 'kana';
+  if (it.kind === 'j') return it.data.examples.length ? 'kanjiReading' : 'kanjiMeaning';
+  return 'recall';
+}
+
+type LearnTask = { t: 'show'; it: Item } | { t: 'quiz'; it: Item; mode: QuizMode; retry?: boolean } | { t: 'grammar' };
+const BATCH = 3;
+
 function LearnStep({ lang, onStats, onDone }: StepProps) {
   const idx = indexPack(lang);
   const per0 = useStore((s) => s.settings.newPerSession);
   const per = focus(lang).memory ? Math.max(3, per0 - 2) : per0;
-  const [{ unit: unitIdx, items }] = useState(() => nextNewItems(lang, per));
+  const [{ unit: unitIdx, items }] = useState(() => todaysItems(lang, per));
   const unit = idx.pack.units[unitIdx];
   const grammar = useMemo(() => {
     const seen = new Set(getState().progress[lang].introduced);
@@ -382,37 +439,64 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
     return gid ? idx.grammar.get(gid) : undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [phase, setPhase] = useState<'goal' | 'grammar' | number>('goal');
-  const [quizzing, setQuizzing] = useState(false);
-  const allDone = typeof phase === 'number' && phase >= items.length;
+  // Show 3, quiz those 3 mixed up, then the next 3, then one mixed round over everything.
+  const [tasks, setTasks] = useState<LearnTask[]>(() => {
+    const out: LearnTask[] = [];
+    for (let b = 0; b < items.length; b += BATCH) {
+      const batch = items.slice(b, b + BATCH);
+      batch.forEach((it) => out.push({ t: 'show', it }));
+      shuffle(batch).forEach((it) => out.push({ t: 'quiz', it, mode: firstMode(lang, it) }));
+      if (b === 0 && grammar) out.push({ t: 'grammar' });
+    }
+    if (!items.length && grammar) out.push({ t: 'grammar' });
+    return out;
+  });
+  const [ti, setTi] = useState<number | 'goal'>('goal');
+  const allDone = typeof ti === 'number' && ti >= tasks.length;
   useEffect(() => {
     if (allDone) syncUnit(lang);
   }, [allDone, lang]);
 
   if (!items.length && !grammar) return <Empty text="You’ve met every item in the course! Reviews and stories will keep them fresh." onDone={onDone} mood="cheer" />;
 
-  if (phase === 'goal' && unit) {
+  if (ti === 'goal') {
     return (
       <Pop k="goal">
         <div className="learn">
-          <div className="badge-new">UNIT {unitIdx + 1}</div>
-          <h2>{unit.title}</h2>
-          <div className="goal"><Target size={18} /> {unit.goal}</div>
-          <div className="hint">{items.length} new things today.</div>
-          <Btn big onClick={() => setPhase(grammar ? 'grammar' : 0)}>
+          {unit && <div className="badge-new">UNIT {unitIdx + 1}</div>}
+          {unit && <h2>{unit.title}</h2>}
+          {unit && (
+            <div className="goal">
+              <Target size={18} /> {unit.goal}
+            </div>
+          )}
+          <div className="hint">
+            {items.length} new things today{items.length > BATCH ? `, in small groups of ${BATCH} with a quick quiz after each group` : ', then a quick quiz'}. They come back once more at the end of the session.
+          </div>
+          <Btn big onClick={() => setTi(0)}>
             Let’s learn →
           </Btn>
         </div>
       </Pop>
     );
   }
-  if (phase === 'grammar' && grammar) {
+  if (ti >= tasks.length) {
+    return <Empty text={`${items.length} new things learned. You’ll see them again at the end of this session, then in review just before you would forget.`} onDone={onDone} mood="cheer" />;
+  }
+  const task = tasks[ti];
+  const go = () => setTi(ti + 1);
+  const shown = tasks.slice(0, ti).filter((t) => t.t === 'show').length;
+  const bar = <Bar value={ti / tasks.length} color="#7bf1a8" />;
+
+  if (task.t === 'grammar' && grammar) {
     return (
       <Pop k="grammar">
         <div className="learn grammar-card">
           <div className="badge-new">PATTERN</div>
           <h2>{grammar.title}</h2>
-          <div className={`pattern lang-${lang}`}>{grammar.pattern}</div>
+          <div className={`pattern lang-${lang}`} lang={lang}>
+            <Ruby lang={lang} text={grammar.pattern} />
+          </div>
           <p>{grammar.explanation}</p>
           <div className="examples">
             {grammar.examples.map((e, i) => (
@@ -426,9 +510,9 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
             big
             onClick={() => {
               setState((s) => {
-                s.progress[lang].introduced.push(`${lang}:g:${grammar.id}`);
+                if (!s.progress[lang].introduced.includes(`${lang}:g:${grammar.id}`)) s.progress[lang].introduced.push(`${lang}:g:${grammar.id}`);
               });
-              setPhase(0);
+              go();
             }}
           >
             Makes sense →
@@ -437,20 +521,15 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
       </Pop>
     );
   }
-  const i = typeof phase === 'number' ? phase : 0;
-  if (i >= items.length) {
-    return <Empty text={`${items.length} new things learned. They’ll come back in review just in time.`} onDone={onDone} mood="cheer" />;
-  }
-  const it = items[i];
-  const finishItem = () => {
-    setQuizzing(false);
-    setPhase(i + 1);
-  };
-  return (
-    <>
-      <Bar value={i / items.length} color="#7bf1a8" />
-      <Pop k={it.key + (quizzing ? 'q' : 'l')}>
-        {!quizzing ? (
+  if (task.t === 'show') {
+    const it = task.it;
+    return (
+      <>
+        {bar}
+        <div className="hint center">
+          New {shown + 1} of {items.length}
+        </div>
+        <Pop k={it.key + 'l'}>
           <LearnCard
             lang={lang}
             item={it}
@@ -460,20 +539,70 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
                 if (!s.progress[lang].introduced.includes(it.key)) s.progress[lang].introduced.push(it.key);
               });
               onStats({ learned: 1, xp: 5 });
-              setQuizzing(true);
+              go();
             }}
           />
-        ) : (
+        </Pop>
+      </>
+    );
+  }
+  if (task.t === 'quiz') {
+    const it = task.it;
+    return (
+      <>
+        {bar}
+        <Pop k={it.key + 'q' + ti}>
           <QuizCard
             lang={lang}
             item={it}
-            mode={it.kind === 'k' ? 'kana' : it.kind === 'j' ? 'kanjiMeaning' : lang === 'ig' && soundSource(sayOpts(lang, it)) !== 'none' ? 'listen' : 'recall'}
+            mode={task.mode}
             onAnswer={(ok) => {
               onStats({ correct: ok ? 1 : 0, total: 1, xp: ok ? 10 : 2 });
-              finishItem();
+              // A miss comes back once, a few questions later.
+              if (!ok && !task.retry) setTasks((ts) => [...ts.slice(0, ti + 1), ...ts.slice(ti + 1, ti + 4), { ...task, retry: true }, ...ts.slice(ti + 4)]);
+              go();
             }}
           />
-        )}
+        </Pop>
+      </>
+    );
+  }
+  return null;
+}
+
+// ---------- Recap ----------
+
+/** About ten minutes after learning them, today's new items once more: real spacing inside one session. */
+function RecapStep({ lang, onStats, onDone }: StepProps) {
+  const idx = indexPack(lang);
+  const [queue] = useState<Item[]>(() =>
+    shuffle(learnedToday(lang))
+      .slice(0, 6)
+      .map((k) => idx.items.get(k))
+      .filter(Boolean) as Item[],
+  );
+  const [i, setI] = useState(0);
+  const [right, setRight] = useState(0);
+  const [modes] = useState(() => queue.map((it) => secondMode(lang, it)));
+  if (!queue.length) return <Empty text="Nothing new today to recap." onDone={onDone} />;
+  if (i >= queue.length)
+    return <Empty text={`${right} of ${queue.length} remembered after the break. That gap is what makes memories last.`} onDone={onDone} mood={right === queue.length ? 'cheer' : 'happy'} />;
+  const it = queue[i];
+  return (
+    <>
+      <div className="hint center">Today’s new things, after a break</div>
+      <Bar value={i / queue.length} color="#ffd84d" />
+      <Pop k={it.key + 'r'}>
+        <QuizCard
+          lang={lang}
+          item={it}
+          mode={modes[i]}
+          onAnswer={(ok) => {
+            if (ok) setRight((r) => r + 1);
+            onStats({ correct: ok ? 1 : 0, total: 1, xp: ok ? 10 : 2 });
+            setI(i + 1);
+          }}
+        />
       </Pop>
     </>
   );
@@ -518,7 +647,9 @@ export function shadowLines(lang: LangId): Item[] {
   }
   const src = (it: Item) => soundSource(sayOpts(lang, it));
   lines = lines.filter((it) => src(it) !== 'none');
-  const score = (it: Item) => (seen[it.key] ?? 0) - (src(it) === 'native' || src(it) === 'bank' ? 3 * 86400000 : 0);
+  // Shadowing trains melody, so whole phrases beat single words; real voices beat synthetic ones.
+  const DAY = 86400000;
+  const score = (it: Item) => (seen[it.key] ?? 0) - (src(it) === 'native' || src(it) === 'bank' ? 3 * DAY : 0) - (it.kind === 'p' ? 2 * DAY : 0);
   return lines.sort((a, b) => score(a) - score(b));
 }
 
