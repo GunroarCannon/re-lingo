@@ -95,7 +95,7 @@ export interface Dialogue {
 
 /** A picture-book story: each page is a scene made of emoji sprites plus a line of text. */
 export interface StoryPage {
-  scene: string[]; // 1–4 emoji that act out the page (rendered as 3D sprites)
+  scene: string[]; // 1–4 emoji codes that act out the page (each shown as a drawn picture, see scripts/picmap.mjs)
   bg: 'day' | 'night' | 'market' | 'home' | 'nature' | 'school' | 'city' | 'rain';
   text: string;
   reading?: string;

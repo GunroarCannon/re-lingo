@@ -28,11 +28,9 @@ export function Sprite({
 }) {
   if (!emoji) return null;
   const url = spriteUrl(emoji);
-  const inner = url ? (
-    <img src={url} width={size} height={size} alt={emoji} draggable={false} loading="lazy" />
-  ) : (
-    <span style={{ fontSize: size * 0.82, lineHeight: 1 }}>{emoji}</span>
-  );
+  // Content still names pictures by emoji code; we only ever show the drawn picture, never the emoji character.
+  if (!url) return null;
+  const inner = <img src={url} width={size} height={size} alt="" draggable={false} loading="lazy" />;
   return (
     <motion.span
       className={`sprite ${className}`}

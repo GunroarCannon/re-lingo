@@ -9,9 +9,9 @@ export function asset(p: string): string {
 
 const map = spriteMap as Record<string, string>;
 
-/** URL of the 3D sprite for an emoji, or undefined when we don't have one. */
+/** URL of the drawn picture for a content emoji code, or undefined when we don't have one. */
 export function spriteUrl(emoji: string): string | undefined {
   const k = emoji.replace(/\uFE0F/g, '');
   const name = map[k];
-  return name ? asset(`/sprites/${name}.webp`) : undefined;
+  return name ? asset(`/pics/${name}.svg`) : undefined;
 }

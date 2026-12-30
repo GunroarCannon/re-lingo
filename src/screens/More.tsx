@@ -665,7 +665,7 @@ export function About({ onBack }: { onBack: () => void }) {
         <b>Credits</b>
         <ul className="credits">
           <li>Igbo recordings: Chizoba Obasi, “Igbo Blind Spot Dataset” (CC BY 4.0). Some files are played in short segments.</li>
-          <li>3D sprites: Microsoft Fluent Emoji (MIT), resized to WebP.</li>
+          <li>People pictures: “Adventurer” by Lisa Wischofsky via DiceBear (CC BY 4.0). Object pictures: Lucide icons (ISC).</li>
           <li>Stroke order: KanjiVG by Ulrich Apel (CC BY-SA 3.0), converted to a JSON file.</li>
           <li>Pitch accent: Kanjium by Uros O. (CC BY-SA 4.0), matched to the course words.</li>
           <li>Icons: Lucide (ISC).</li>
