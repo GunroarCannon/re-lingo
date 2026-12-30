@@ -5,7 +5,16 @@ let ctx: AudioContext | null = null;
 const ac = () => (ctx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)());
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', gain = 0.12, when = 0, slideTo?: number) {
+  try {
+    toneInner(freq, dur, type, gain, when, slideTo);
+  } catch {
+    /* no audio output available */
+  }
+}
+
+function toneInner(freq: number, dur: number, type: OscillatorType, gain: number, when: number, slideTo?: number) {
   const c = ac();
+  if (c.state === 'suspended') c.resume();
   const t = c.currentTime + when;
   const o = c.createOscillator();
   const g = c.createGain();
