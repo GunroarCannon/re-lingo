@@ -1,13 +1,14 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { Sprite, Toast } from './components/ui';
+import { Toast } from './components/ui';
+import { Chart, Home, SettingsIcon, Target } from './components/Icon';
 import { refreshBankKeys } from './lib/db';
 import { notify } from './lib/notify';
 import { sfx } from './lib/sfx';
 import { getState, today, useStore } from './lib/store';
-import { Home, Onboarding } from './screens/Home';
+import { Home as HomeScreen, Onboarding } from './screens/Home';
 import { About, Settings, Stats, VoiceBank } from './screens/More';
-import { ChatsList, Drill, KanaScreen, KanjiScreen, Library, NumberEars, PracticeHub, ReadingsList, StoriesList, ToneLab } from './screens/Practice';
+import { ChatsList, Drill, KanaScreen, KanjiScreen, Library, NumberEars, PracticeHub, ReadingsList, StoriesList, ToneLab, WriteDrill } from './screens/Practice';
 import { Session } from './screens/Session';
 import { AudioLesson, ListeningLab } from './screens/Listen';
 
@@ -37,8 +38,8 @@ export default function App() {
       const key = 'relingo.reminded.' + today();
       if (now.getHours() * 60 + now.getMinutes() >= h * 60 + m && !s.minutesByDate[today()] && !localStorage.getItem(key)) {
         localStorage.setItem(key, '1');
-        setToast('⏰ Practice time! One session keeps the streak alive.');
-        notify('Fifteen minutes? Your streak is waiting 🔥');
+        setToast('Practice time! One session keeps the streak alive.');
+        notify('Fifteen minutes? Your streak is waiting.');
         window.setTimeout(() => setToast(null), 5000);
       }
     }, 30000);
@@ -67,6 +68,8 @@ export default function App() {
         return <KanaScreen onBack={back} onDrill={(keys, title) => (setDrill({ keys, title }), setScreen('drill'))} />;
       case 'kanji':
         return <KanjiScreen onBack={back} onDrill={(keys, title) => (setDrill({ keys, title }), setScreen('drill'))} />;
+      case 'writing':
+        return <WriteDrill onBack={back} />;
       case 'drill':
         return <Drill key={drill?.title ?? 'd'} lang={lang} keys={drill?.keys} title={drill?.title} onBack={() => (setDrill(null), back())} />;
       case 'tones':
@@ -95,7 +98,7 @@ export default function App() {
   })();
 
   const main =
-    tab === 'home' ? <Home go={go} /> : tab === 'practice' ? <PracticeHub lang={lang} go={go} /> : tab === 'stats' ? <Stats /> : <Settings go={go} />;
+    tab === 'home' ? <HomeScreen go={go} /> : tab === 'practice' ? <PracticeHub lang={lang} go={go} /> : tab === 'stats' ? <Stats /> : <Settings go={go} />;
 
   return (
     <MotionConfig reducedMotion={reduce ? 'always' : 'user'}>
@@ -121,12 +124,12 @@ export default function App() {
         <nav className="nav">
           {(
             [
-              ['home', '🏠', 'Home'],
-              ['practice', '🎯', 'Practice'],
-              ['stats', '📊', 'Progress'],
-              ['settings', '⚙️', 'Settings'],
-            ] as [Tab, string, string][]
-          ).map(([t, e, l]) => (
+              ['home', Home, 'Home'],
+              ['practice', Target, 'Practice'],
+              ['stats', Chart, 'Progress'],
+              ['settings', SettingsIcon, 'Settings'],
+            ] as [Tab, typeof Home, string][]
+          ).map(([t, Ic, l]) => (
             <motion.button
               key={t}
               className={`nav-btn ${tab === t && !screen ? 'on' : ''}`}
@@ -136,7 +139,7 @@ export default function App() {
                 go(t);
               }}
             >
-              <Sprite emoji={e} size={28} />
+              <Ic size={24} strokeWidth={2.2} />
               <small>{l}</small>
               {tab === t && !screen && <motion.span layoutId="navdot" className="nav-dot" />}
             </motion.button>

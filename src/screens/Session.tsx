@@ -14,16 +14,18 @@ import { sfx } from '../lib/sfx';
 import { addCard, dueKeys } from '../lib/srs';
 import { getState, liveStreak, logStudy, setState, today, useStore } from '../lib/store';
 import { AkwaGame } from './Practice';
+import type { LucideIcon } from 'lucide-react';
+import { BookOpen, Check, CheckCircle2, Flame, Headphones, Home, MessageCircle, MoodFace, Pause, Play, Repeat, RotateCcw, Sparkles, Target, Timer, Trophy, X } from '../components/Icon';
 import { lastDone, markDone, syncUnit } from '../lib/progress';
 
 type StepId = 'review' | 'learn' | 'shadow' | 'chat' | 'story' | 'checkin';
-const STEPS: { id: StepId; label: string; icon: string; share: number; why: string }[] = [
-  { id: 'review', label: 'Warm-up review', icon: '🔁', share: 0.2, why: 'Pulling words back from memory, right before you would forget them, is what makes them stick.' },
-  { id: 'learn', label: 'New words', icon: '✨', share: 0.22, why: 'A few new items at a time, each heard, said aloud and tested straight away.' },
-  { id: 'shadow', label: 'Listen & shadow', icon: '🎧', share: 0.18, why: 'Listen first, then speak along with the voice. Copy the melody before the words.' },
-  { id: 'chat', label: 'Chat', icon: '💬', share: 0.22, why: 'Use what you know in a real exchange. Say your reply out loud.' },
-  { id: 'story', label: 'Story time', icon: '📖', share: 0.13, why: 'Lots of easy, understandable input: the engine of fluency.' },
-  { id: 'checkin', label: 'Check-in', icon: '✅', share: 0.05, why: 'Notice how it went, so the next session can aim at what felt hard.' },
+const STEPS: { id: StepId; label: string; icon: LucideIcon; share: number; why: string }[] = [
+  { id: 'review', label: 'Warm-up review', icon: Repeat, share: 0.2, why: 'Pulling words back from memory, right before you would forget them, is what makes them stick.' },
+  { id: 'learn', label: 'New words', icon: Sparkles, share: 0.22, why: 'A few new items at a time, each heard, said aloud and tested straight away.' },
+  { id: 'shadow', label: 'Listen & shadow', icon: Headphones, share: 0.18, why: 'Listen first, then speak along with the voice. Copy the melody before the words.' },
+  { id: 'chat', label: 'Chat', icon: MessageCircle, share: 0.22, why: 'Use what you know in a real exchange. Say your reply out loud.' },
+  { id: 'story', label: 'Story time', icon: BookOpen, share: 0.13, why: 'Lots of easy, understandable input: the engine of fluency.' },
+  { id: 'checkin', label: 'Check-in', icon: CheckCircle2, share: 0.05, why: 'Notice how it went, so the next session can aim at what felt hard.' },
 ];
 
 interface Stats {
@@ -168,7 +170,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
               const empty = stepEmpty(s.id, lang) && s.id !== 'checkin';
               return (
                 <motion.div key={s.id} className={`plan-step ${empty ? 'skip' : ''}`} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.08 }}>
-                  <span className="plan-icon">{s.icon}</span>
+                  <span className="plan-icon"><s.icon size={22} /></span>
                   <div>
                     <b>
                       {s.label} <small>· {empty ? 'nothing yet, skipped' : `${Math.max(1, Math.round(s.share * minutes))} min`}</small>
@@ -181,7 +183,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
           </div>
           {saved && (
             <Btn big kind="gold" onClick={() => begin(true)}>
-              ↻ Resume today’s session ({Math.floor(saved.elapsed / 60)} min in)
+              <RotateCcw size={18} /> Resume today’s session ({Math.floor(saved.elapsed / 60)} min in)
             </Btn>
           )}
           <div className="row gap center">
@@ -189,7 +191,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
               Not now
             </Btn>
             <Btn big onClick={() => begin(false)}>
-              {saved ? 'Start fresh ▶' : 'Start ▶'}
+              <Play size={18} /> {saved ? 'Start fresh' : 'Start'}
             </Btn>
           </div>
         </div>
@@ -215,21 +217,21 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
     <div className="screen session">
       <div className="session-bar">
         <IconBtn label="Quit session" onClick={quit}>
-          ✕
+          <X size={20} />
         </IconBtn>
         <div className="steps-track">
           {STEPS.map((s, i) => (
             <div key={s.id} className={`st ${i < stepIdx ? 'done' : i === stepIdx ? 'on' : ''}`} title={s.label}>
-              <span>{i < stepIdx ? '✓' : s.icon}</span>
+              <span>{i < stepIdx ? <Check size={16} /> : <s.icon size={16} />}</span>
             </div>
           ))}
         </div>
         <button className="timer-btn" onClick={() => setPaused(!paused)} title={paused ? 'Resume' : 'Pause'} aria-label={paused ? 'Resume timer' : 'Pause timer'}>
-          <TimerRing total={totalSec} left={Math.max(0, totalSec - elapsed)} size={58} label={paused ? 'paused' : '⏸'} />
+          <TimerRing total={totalSec} left={Math.max(0, totalSec - elapsed)} size={58} label={paused ? 'paused' : <Pause size={10} />} />
         </button>
       </div>
       <div className="step-head">
-        <span className="step-icon">{step.icon}</span>
+        <span className="step-icon"><step.icon size={22} /></span>
         <b>{step.label}</b>
         {step.id !== 'checkin' && (
           <>
@@ -243,7 +245,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
       <AnimatePresence>
         {allUp ? (
           <motion.div key="all" className="timeup gold" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}>
-            🎉 {minutes} minutes done! Finish this bit, or wrap up now.
+            <Trophy size={18} /> {minutes} minutes done! Finish this bit, or wrap up now.
             <Btn kind="gold" onClick={() => (stopAll(), setStepIdx(STEPS.length - 1))}>
               Check in →
             </Btn>
@@ -251,7 +253,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
         ) : (
           timeUp && (
             <motion.div key="step" className="timeup" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }}>
-              ⏱ Time for this part is up.
+              <Timer size={18} /> Time for this part is up.
               <Btn kind="gold" onClick={next}>
                 Next part →
               </Btn>
@@ -395,7 +397,7 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
         <div className="learn">
           <div className="badge-new">UNIT {unitIdx + 1}</div>
           <h2>{unit.title}</h2>
-          <div className="goal">🎯 {unit.goal}</div>
+          <div className="goal"><Target size={18} /> {unit.goal}</div>
           <div className="hint">{items.length} new things today.</div>
           <Btn big onClick={() => setPhase(grammar ? 'grammar' : 0)}>
             Let’s learn →
@@ -569,7 +571,7 @@ function ShadowStep({ lang, onStats, onDone }: StepProps) {
         <SpeakBtn opts={so} auto size="lg" />
         {ph === 2 && (
           <Btn kind="soft" disabled={looping} onClick={loop3}>
-            {looping ? '🔁 Speak along now…' : '🔁 Play 3 times with gaps'}
+            <Repeat size={18} /> {looping ? 'Speak along now…' : 'Play 3 times with gaps'}
           </Btn>
         )}
         {ph === 3 && <RecordCompare model={so} />}
@@ -589,7 +591,7 @@ function ShadowStep({ lang, onStats, onDone }: StepProps) {
             }
           }}
         >
-          {ph < 3 ? 'Next →' : li < lines.length - 1 ? 'Next line →' : 'Done ✓'}
+          {ph < 3 ? 'Next →' : li < lines.length - 1 ? 'Next line →' : <>Done <Check size={18} /></>}
         </Btn>
       </div>
     </Pop>
@@ -680,11 +682,11 @@ function StoryStep({ lang, onStats, onDone }: StepProps) {
 // ---------- Check-in ----------
 
 const MOODS = [
-  { v: 1, e: '😫', t: 'Rough' },
-  { v: 2, e: '😕', t: 'Meh' },
-  { v: 3, e: '🙂', t: 'OK' },
-  { v: 4, e: '😃', t: 'Good' },
-  { v: 5, e: '🤩', t: 'Great' },
+  { v: 1, t: 'Rough' },
+  { v: 2, t: 'Meh' },
+  { v: 3, t: 'OK' },
+  { v: 4, t: 'Good' },
+  { v: 5, t: 'Great' },
 ];
 const HARD: Record<LangId, string[]> = {
   ig: ['Hearing it', 'Speaking', 'Remembering words', 'Tones / pitch', 'Reading', 'Grammar', 'Nothing!'],
@@ -740,7 +742,7 @@ function CheckinStep({ lang, stats, minutes, alreadyLogged, onExit }: { lang: La
           </div>
           <div className="stat">
             <motion.b initial={{ scale: 0 }} animate={{ scale: [0, 1.4, 1] }} transition={{ delay: 0.3 }}>
-              🔥 {s.streak}
+              <Flame size={22} className="ic-fire" /> {s.streak}
             </motion.b>
             <small>day streak{s.streak > streakBefore ? ' ↑' : ''}</small>
           </div>
@@ -750,7 +752,7 @@ function CheckinStep({ lang, stats, minutes, alreadyLogged, onExit }: { lang: La
         </div>
         {hard.length > 0 && !hard.includes('Nothing!') && <div className="note">Next time I’ll lean on: {hard.join(', ').toLowerCase()}. Try the Practice tab for extra drills.</div>}
         <Btn big kind="gold" onClick={onExit}>
-          Back home 🏠
+          <Home size={18} /> Back home
         </Btn>
       </div>
     );
@@ -762,7 +764,7 @@ function CheckinStep({ lang, stats, minutes, alreadyLogged, onExit }: { lang: La
       <div className="moods">
         {MOODS.map((m) => (
           <motion.button key={m.v} className={`mood ${mood === m.v ? 'on' : ''}`} whileTap={{ scale: 0.8 }} whileHover={{ scale: 1.15, rotate: -4 }} onClick={() => (sfx.pop(), setMood(m.v))}>
-            <span>{m.e}</span>
+            <MoodFace v={m.v} size={42} />
             <small>{m.t}</small>
           </motion.button>
         ))}
@@ -777,7 +779,7 @@ function CheckinStep({ lang, stats, minutes, alreadyLogged, onExit }: { lang: La
       </div>
       <textarea placeholder="A note for future you (optional): a word you keep mixing up, something you heard today…" value={note} onChange={(e) => setNote(e.target.value)} />
       <Btn big kind="good" disabled={!mood} onClick={save}>
-        Save check-in ✓
+        Save check-in <Check size={18} />
       </Btn>
     </div>
   );

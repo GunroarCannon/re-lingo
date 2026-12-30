@@ -4,6 +4,7 @@ import type { LangId } from '../content/types';
 import { spriteUrl } from '../lib/assets';
 import { onVoices, say, soundSource, stopAll, type SayOpts, type SoundSource } from '../lib/audio';
 import { createPortal } from 'react-dom';
+import { ArrowLeft, Eye, Mic, Play, Repeat, Snail, Square, Volume2, VolumeX } from './Icon';
 import { sfx } from '../lib/sfx';
 import { getState, useSettings } from '../lib/store';
 import { strength } from '../lib/srs';
@@ -177,7 +178,7 @@ export function TText({
       {meaning &&
         (hideMeaning ? (
           <button className="tt-reveal" onClick={() => setReveal(true)}>
-            👁 meaning
+            <Eye size={14} /> meaning
           </button>
         ) : (
           <div className={`tt-meaning ${st.hintMode === 'mix' ? 'faint' : ''}`}>{meaning}</div>
@@ -246,15 +247,15 @@ export function SpeakBtn({
         title={`Play (${SRC_LABEL[src]})`}
         aria-label={`Play sound, ${SRC_LABEL[src]}`}
       >
-        {src === 'none' ? '🔇' : '🔊'}
+        {src === 'none' ? <VolumeX size={size === 'lg' ? 38 : size === 'sm' ? 18 : 24} /> : <Volume2 size={size === 'lg' ? 38 : size === 'sm' ? 18 : 24} />}
         {label && <span className="speak-label">{label}</span>}
       </motion.button>
       {slowToo && src !== 'none' && (
         <motion.button className="speak-slow" whileTap={{ scale: 0.85 }} onClick={() => run(true)} title="Play slowly" aria-label="Play slowly">
-          🐢
+          <Snail size={size === 'sm' ? 15 : 18} />
         </motion.button>
       )}
-      {size !== 'sm' && <span className={`src-tag src-${src}`}>{src === 'native' ? '★ native' : src === 'bank' ? '🎙 voice bank' : src === 'approx' ? '🤖 approx' : src === 'none' ? 'no voice' : ''}</span>}
+      {size !== 'sm' && <span className={`src-tag src-${src}`}>{src === 'native' ? 'native speaker' : src === 'bank' ? 'voice bank' : src === 'approx' ? 'robot voice' : src === 'none' ? 'no voice' : ''}</span>}
     </div>
   );
 }
@@ -325,12 +326,20 @@ export function RecordCompare({ model, onTake, compact, noModel }: { model: SayO
         animate={rec ? { boxShadow: `0 0 0 ${6 + lvl * 26}px rgba(255,80,120,.28)` } : { boxShadow: '0 0 0 0px rgba(255,80,120,0)' }}
         onClick={rec ? stop : start}
       >
-        {rec ? '■ Stop' : '🎤 Record me'}
+        {rec ? (
+          <>
+            <Square size={16} /> Stop
+          </>
+        ) : (
+          <>
+            <Mic size={18} /> Record me
+          </>
+        )}
       </motion.button>
       {blob && !rec && (
         <div className="row gap">
           <Btn kind="soft" onClick={() => playBlob(blob)}>
-            ▶ Me
+            <Play size={16} /> Me
           </Btn>
           {!noModel && <Btn
             kind="soft"
@@ -340,7 +349,7 @@ export function RecordCompare({ model, onTake, compact, noModel }: { model: SayO
               await playBlob(blob);
             }}
           >
-            ⇄ Model then me
+            <Repeat size={16} /> Model then me
           </Btn>}
         </div>
       )}
@@ -351,7 +360,7 @@ export function RecordCompare({ model, onTake, compact, noModel }: { model: SayO
 
 // ---------- Timer ring ----------
 
-export function TimerRing({ total, left, label, size = 64 }: { total: number; left: number; label?: string; size?: number }) {
+export function TimerRing({ total, left, label, size = 64 }: { total: number; left: number; label?: ReactNode; size?: number }) {
   const r = size / 2 - 6;
   const c = 2 * Math.PI * r;
   const frac = total > 0 ? Math.max(0, Math.min(1, left / total)) : 0;
@@ -398,7 +407,7 @@ export function Header({ title, onBack, right }: { title: ReactNode; onBack?: ()
     <div className="header">
       {onBack ? (
         <IconBtn label="Back" onClick={onBack}>
-          ←
+          <ArrowLeft size={20} />
         </IconBtn>
       ) : (
         <span style={{ width: 44 }} />

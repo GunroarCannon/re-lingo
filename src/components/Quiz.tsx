@@ -9,6 +9,9 @@ import { sfx } from '../lib/sfx';
 import { grade, Rating } from '../lib/srs';
 import { getState, useSettings } from '../lib/store';
 import { Btn, RecordCompare, Ruby, shuffle, SpeakBtn, Sprite, TText } from './ui';
+import { Lightbulb, Mic, PenLine } from './Icon';
+import { PitchLine, pitchOf } from './Pitch';
+import { WritePad } from './Write';
 import { Mascot } from './Mascot';
 
 export type QuizMode = 'listen' | 'read' | 'recall' | 'speak' | 'kana' | 'kanaSound' | 'kanjiMeaning' | 'kanjiReading';
@@ -281,7 +284,7 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
           )}
           {(item.kind === 'w' || item.kind === 'p') && (
             <div className="say-back">
-              <div className="q-instr">🎤 Say it back</div>
+              <div className="q-instr"><Mic size={18} /> Say it back</div>
               <RecordCompare model={so} compact />
             </div>
           )}
@@ -297,6 +300,11 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
 /** Introduce a new item: picture, sound, note, say it twice. */
 export function LearnCard({ lang, item, onNext }: { lang: LangId; item: Item; onNext: () => void }) {
   const so = sayOpts(lang, item);
+  const [writing, setWriting] = useState(false);
+  useEffect(() => setWriting(false), [item.key]);
+  const char = item.kind === 'k' || item.kind === 'j' ? item.data.char : '';
+  const accent = lang === 'ja' && item.kind === 'w' ? pitchOf(item.data.id) : undefined;
+  const pitchReading = item.kind === 'w' ? item.data.reading ?? (/^[\u3040-\u30ffー]+$/.test(item.data.term) ? item.data.term : '') : '';
   const note = item.kind === 'w' || item.kind === 'p' ? item.data.note : item.kind === 'k' || item.kind === 'j' ? item.data.mnemonic : undefined;
   return (
     <div className="learn">
@@ -334,8 +342,18 @@ export function LearnCard({ lang, item, onNext }: { lang: LangId; item: Item; on
         />
       )}
       {item.kind === 'w' && item.data.reading && lang === 'ig' && <div className="tone-reading">tones: {item.data.reading}</div>}
+      {accent !== undefined && pitchReading && <PitchLine reading={pitchReading} accent={accent} />}
+      {char && lang === 'ja' && [...char].length === 1 && (
+        writing ? (
+          <WritePad char={char} size={240} />
+        ) : (
+          <Btn kind="soft" onClick={() => setWriting(true)}>
+            <PenLine size={18} /> Write it
+          </Btn>
+        )
+      )}
       <SpeakBtn opts={so} auto size="lg" />
-      {note && <div className="note">💡 {note}</div>}
+      {note && <div className="note"><Lightbulb size={16} /> {note}</div>}
       {item.kind !== 'j' && (
         <>
           <div className="q-instr">Say it twice out loud, copying the sound.</div>

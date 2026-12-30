@@ -7,6 +7,7 @@ import { useSettings } from '../lib/store';
 import { canRecognize, recognize, similarity } from '../lib/speech';
 import { lineOpts, rubyToKana } from '../lib/packs';
 import { Btn, RecordCompare, SpeakBtn, Sprite, TText } from './ui';
+import { Check, Ear, Lightbulb, Mic, Send } from './Icon';
 import { Mascot } from './Mascot';
 
 interface Line {
@@ -125,7 +126,7 @@ export function ChatPlayer({
           <div className="hint">{dialogue.intro}</div>
         </div>
         <button className={`chip small ${sf ? 'on' : ''}`} onClick={() => setSf(!sf)} title="Say each reply before seeing the options">
-          🎤 Speak first
+          <Mic size={16} /> Speak first
         </button>
       </div>
       <div className="chat-log">
@@ -163,7 +164,7 @@ export function ChatPlayer({
         {node.speaker === 'you' && node.choices && said === null && sf && !spoke && (
           <motion.div key={'f' + nodeId} className="chat-say" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
             <div className="q-instr">Your turn: say it before you see the options</div>
-            <div className="intent">💭 {node.choices.find((c) => c.correct)?.meaning ?? node.meaning}</div>
+            <div className="intent"><Lightbulb size={16} /> {node.choices.find((c) => c.correct)?.meaning ?? node.meaning}</div>
             <RecordCompare model={lineOpts(lang, node.choices.find((c) => c.correct)?.text ?? '', node.choices.find((c) => c.correct)?.reading)} compact noModel />
             <Btn big onClick={() => setSpoke(true)}>
               I said it → show replies
@@ -190,14 +191,14 @@ export function ChatPlayer({
         )}
         {node.speaker === 'you' && node.choices && said !== null && (
           <motion.div key={'s' + nodeId} className="chat-say" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-            <div className="feedback good">✓ {node.choices[said].feedback ?? 'Nice choice!'}</div>
+            <div className="feedback good"><Check size={18} /> {node.choices[said].feedback ?? 'Nice choice!'}</div>
             <div className="q-instr">Now say it out loud:</div>
             <TText lang={lang} text={node.choices[said].text} romaji={node.choices[said].romaji} meaning={node.choices[said].meaning} size="md" center />
             <SpeakBtn opts={lineOpts(lang, node.choices[said].text, node.choices[said].reading)} />
             <RecordCompare model={lineOpts(lang, node.choices[said].text, node.choices[said].reading)} compact />
             {canRecognize(lang === 'ja' ? 'ja-JP' : 'ig') && (
               <Btn kind="soft" onClick={() => listenMe(node.choices![said])}>
-                {listening ? '👂 Listening… speak now' : '👂 Check my pronunciation (online)'}
+                <Ear size={18} /> {listening ? 'Listening… speak now' : 'Check my pronunciation (online)'}
               </Btn>
             )}
             {heard && (
@@ -206,7 +207,7 @@ export function ChatPlayer({
               </div>
             )}
             <Btn big kind="good" onClick={confirmSaid}>
-              Send ➤
+              Send <Send size={16} />
             </Btn>
           </motion.div>
         )}
@@ -225,7 +226,7 @@ export function ChatPlayer({
                 else onDone(score);
               }}
             >
-              Send ➤
+              Send <Send size={16} />
             </Btn>
           </motion.div>
         )}
@@ -239,7 +240,7 @@ export function ChatPlayer({
               </div>
             </div>
             <Btn big kind="good" onClick={() => onDone(score)}>
-              Done ✓
+              Done <Check size={18} />
             </Btn>
           </motion.div>
         )}

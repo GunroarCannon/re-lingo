@@ -15,7 +15,7 @@ async function clickText(re: RegExp) {
 
 /** Click through whatever the session shows until the check-in. */
 async function walkSession(maxClicks = 400) {
-  const order = [/^Start ▶$/, /^Start fresh ▶$/, /I said it/, /Let’s learn/, /Makes sense/, /Got it/, /Continue →/, /Send ➤/, /Done ✓/, /Next part →/, /Next line →/, /Next page →/, /Quick quiz/, /Check understanding/, /^Next →$/, /Finish ✓/];
+  const order = [/^Start$/, /^Start fresh$/, /I said it/, /Let’s learn/, /Makes sense/, /Got it/, /Continue →/, /^Send$/, /^Done$/, /Next part →/, /Next line →/, /Next page →/, /Quick quiz/, /Check understanding/, /^Next →$/, /^Finish$/];
   for (let i = 0; i < maxClicks; i++) {
     if (screen.queryByText(/How did that feel/)) return true;
     // quiz options: answer the first one
@@ -98,7 +98,7 @@ describe('Re:Lingo app', () => {
     await clickText(/^Next →$/);
     await clickText(/Start learning/);
     for (const [tab, tiles] of [
-      ['Practice', ['Audio lesson', 'Kana', 'Kanji', 'Graded reading', 'Chats', 'Stories', 'Phrasebook', 'Voice Bank']],
+      ['Practice', ['Audio lesson', 'Kana', 'Kanji', 'Writing', 'Graded reading', 'Chats', 'Stories', 'Phrasebook', 'Voice Bank']],
     ] as [string, string[]][]) {
       for (const t of tiles) {
         await clickText(new RegExp(`^${tab}$`));
@@ -109,7 +109,7 @@ describe('Re:Lingo app', () => {
     }
     // Igbo-only screens
     await clickText(/^Home$/);
-    await clickText(/🇳🇬 Igbo/);
+    await clickText(/^Igbo$/);
     for (const t of ['Listening lab', 'Tone lab', 'Number ears', 'Audio lesson']) {
       await clickText(/^Practice$/);
       await clickText(new RegExp(`^${t}$`));

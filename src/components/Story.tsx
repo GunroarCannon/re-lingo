@@ -6,6 +6,7 @@ import { lineOpts } from '../lib/packs';
 import { sfx } from '../lib/sfx';
 import { useSettings } from '../lib/store';
 import { Btn, IconBtn, Ruby, shuffle, SpeakBtn, Sprite, TText } from './ui';
+import { Check, Pause, Repeat } from './Icon';
 import { Mascot } from './Mascot';
 
 const ANIMS = [
@@ -45,7 +46,7 @@ export function StoryPlayer({ lang, story, onDone }: { lang: LangId; story: Stor
         </b>
         <span className="hint">{story.titleEn}</span>
         <IconBtn label={auto ? 'Auto-play on' : 'Auto-play off'} active={auto} onClick={() => setAuto(!auto)}>
-          {auto ? '🔁' : '⏸'}
+          {auto ? <Repeat size={18} /> : <Pause size={18} />}
         </IconBtn>
       </div>
       <div className="dots">
@@ -112,7 +113,7 @@ export function QuizBlock({ questions, onDone }: { questions: { q: string; optio
   if (!questions.length) {
     return (
       <Btn big kind="good" onClick={() => onDone(0, 0)}>
-        Finish ✓
+        Finish <Check size={18} />
       </Btn>
     );
   }
@@ -126,7 +127,7 @@ export function QuizBlock({ questions, onDone }: { questions: { q: string; optio
           </b>
         </div>
         <Btn big kind="good" onClick={() => onDone(right, questions.length)}>
-          Done ✓
+          Done <Check size={18} />
         </Btn>
       </div>
     );

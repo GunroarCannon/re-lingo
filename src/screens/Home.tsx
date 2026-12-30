@@ -2,11 +2,12 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 import type { LangId } from '../content/types';
 import { Mascot } from '../components/Mascot';
-import { Bar, Btn, Card, Sprite } from '../components/ui';
+import { Bar, Btn, Card } from '../components/ui';
 import { PACKS, indexPack } from '../lib/packs';
 import { dueKeys, knownCount } from '../lib/srs';
 import { liveStreak, setState, today, useStore, type HintMode } from '../lib/store';
 import { sfx } from '../lib/sfx';
+import { ArrowRight, BookOpen, Flag, Flame, Footprints, Headphones, Languages, Mic, Music, PenLine, Play, Sparkles, Star, Target } from '../components/Icon';
 import { hasResumable } from './Session';
 import { applyUpdate, onUpdate, updateReady } from '../lib/install';
 import { useEffect } from 'react';
@@ -39,7 +40,9 @@ export function Onboarding() {
           <div className="lang-pick">
             {(['ig', 'ja'] as LangId[]).map((l) => (
               <motion.button key={l} className={`lang-card ${lang === l ? 'on' : ''}`} whileHover={{ y: -6, rotate: l === 'ig' ? -2 : 2 }} whileTap={{ scale: 0.94 }} onClick={() => (sfx.pop(), setLang(l))}>
-                <span className="flag">{PACKS[l].flag}</span>
+                <span className="flag">
+                  <Flag lang={l} size={44} />
+                </span>
                 <b>{PACKS[l].name}</b>
                 <span className={`lang-${l}`}>{PACKS[l].native}</span>
                 <small>{l === 'ig' ? 'Ear-first: native recordings, tones, chats' : 'Kana → kanji → real reading, with voice'}</small>
@@ -82,7 +85,7 @@ export function Onboarding() {
               });
             }}
           >
-            Start learning 🚀
+            Start learning <ArrowRight size={20} />
           </Btn>
         </motion.div>
       )}
@@ -132,15 +135,15 @@ export function Home({ go }: { go: (screen: string) => void }) {
                 });
               }}
             >
-              {PACKS[l].flag} {PACKS[l].name}
+              <Flag lang={l} size={18} /> {PACKS[l].name}
             </motion.button>
           ))}
         </div>
         <div className="streak" title="Day streak">
-          <Sprite emoji="🔥" size={28} /> <b>{streak}</b>
+          <Flame size={22} className="ic-fire" /> <b>{streak}</b>
         </div>
         <div className="xp" title="Total XP">
-          <Sprite emoji="⭐" size={24} /> <b>{s.xp}</b>
+          <Star size={20} className="ic-star" /> <b>{s.xp}</b>
         </div>
       </div>
 
@@ -168,7 +171,9 @@ export function Home({ go }: { go: (screen: string) => void }) {
       </div>
 
       <motion.button className="start-btn" whileHover={{ scale: 1.03, y: -3 }} whileTap={{ scale: 0.95 }} animate={{ boxShadow: ['0 10px 0 #4b2bb8, 0 0 0 0 rgba(255,216,77,.6)', '0 10px 0 #4b2bb8, 0 0 0 16px rgba(255,216,77,0)'] }} transition={{ boxShadow: { repeat: Infinity, duration: 1.8 } }} onClick={() => (sfx.pop(), go('session'))}>
-        <span className="start-play">▶</span>
+        <span className="start-play">
+          <Play size={28} fill="currentColor" />
+        </span>
         <span>
           <b>{hasResumable(lang) ? 'Resume today’s session' : `Start ${s.settings.sessionMinutes}-minute session`}</b>
           <small>
@@ -186,7 +191,9 @@ export function Home({ go }: { go: (screen: string) => void }) {
             <span className="pill">Level {unit.level}</span>
           </div>
           <div className="unit-title">{unit.title}</div>
-          <div className="goal">🎯 {unit.goal}</div>
+          <div className="goal">
+            <Target size={16} /> {unit.goal}
+          </div>
           <Bar value={unitKeys.length ? unitDone / unitKeys.length : 0} color="#7bf1a8" />
           <small className="hint">
             {unitDone} / {unitKeys.length} items met · {knownCount(lang)} items known well
@@ -204,22 +211,24 @@ export function Home({ go }: { go: (screen: string) => void }) {
       </div>
 
       <div className="quick-grid">
-        {(lang === 'ig'
+        {((lang === 'ig'
           ? [
-              ['audiolesson', '🚶🏾', 'Audio lesson'],
-              ['listening', '🎧', 'Listening'],
-              ['tones', '🎵', 'Tone lab'],
-              ['voicebank', '🎙️', 'Voice Bank'],
+              ['audiolesson', Footprints, 'Audio lesson'],
+              ['listening', Headphones, 'Listening'],
+              ['tones', Music, 'Tone lab'],
+              ['voicebank', Mic, 'Voice Bank'],
             ]
           : [
-              ['audiolesson', '🚶', 'Audio lesson'],
-              ['kana', '🔤', 'Kana'],
-              ['kanji', '🈶', 'Kanji'],
-              ['readings', '📚', 'Reading'],
+              ['audiolesson', Footprints, 'Audio lesson'],
+              ['kana', Languages, 'Kana'],
+              ['kanji', PenLine, 'Kanji'],
+              ['readings', BookOpen, 'Reading'],
             ]
-        ).map(([id, e, t]) => (
+        ) as [string, typeof Mic, string][]).map(([id, Ic, t]) => (
           <Card key={id} className="quick" onClick={() => go(id)}>
-            <Sprite emoji={e} size={44} />
+            <span className="ic-tile">
+              <Ic size={28} />
+            </span>
             <b>{t}</b>
           </Card>
         ))}
@@ -234,7 +243,7 @@ function UpdateBanner() {
   if (!ready) return null;
   return (
     <motion.div className="timeup" initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-      ✨ A new version of Re:Lingo is ready.
+      <Sparkles size={18} /> A new version of Re:Lingo is ready.
       <Btn kind="gold" onClick={() => applyUpdate()}>
         Update
       </Btn>

@@ -13,6 +13,8 @@ import { exportState, getState, importState, resetAll, setState, today, useStore
 import { installPrompt, promptInstall } from '../lib/install';
 import { notify } from '../lib/notify';
 import { lineOpts } from '../lib/packs';
+import type { LucideIcon } from 'lucide-react';
+import { Award, Bell, Info, Bot, CalendarPlus, Download, Flag, Flame, Mic, MoodFace, Play, Smartphone, Sparkles, Square, Star, Target, Trash2, Trophy, Upload } from '../components/Icon';
 
 // ---------- Voice Bank ----------
 
@@ -159,7 +161,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
                 } else start(r.key);
               }}
             >
-              {rec ? '■ Done' : '🎙 Tap and read it'}
+              {rec ? <><Square size={18} /> Done</> : <><Mic size={18} /> Tap and read it</>}
             </motion.button>
             <div className="row gap center">
               <Btn kind="ghost" onClick={() => setMode(mode + 1)}>
@@ -196,13 +198,13 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
         />
         <div className="row gap wrap" style={{ marginTop: 10 }}>
           <Btn kind="gold" disabled={!canRecord()} onClick={() => setMode(0)}>
-            🎙 Record mode ({rows.filter((r) => !bankKeys.has(r.key)).length} to go)
+            <Mic size={18} /> Record mode ({rows.filter((r) => !bankKeys.has(r.key)).length} to go)
           </Btn>
           <Btn kind="soft" onClick={exportBank}>
-            ⬇ Save recordings
+            <Download size={18} /> Save recordings
           </Btn>
           <label className="btn btn-soft filebtn">
-            ⬆ Load
+            <Upload size={18} /> Load
             <input type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importBank(e.target.files[0])} />
           </label>
         </div>
@@ -243,7 +245,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
                       if (x) playBlob(x.blob);
                     }}
                   >
-                    ▶
+                    <Play size={16} />
                   </button>
                   <button
                     className="mini"
@@ -254,7 +256,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
                       force((x) => x + 1);
                     }}
                   >
-                    🗑
+                    <Trash2 size={16} />
                   </button>
                 </>
               )}
@@ -265,7 +267,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
                 disabled={!!rec && !recording}
                 onClick={() => (recording ? stop(r.text) : start(r.key))}
               >
-                {recording ? '■' : '🎙'}
+                {recording ? <Square size={16} /> : <Mic size={16} />}
               </motion.button>
             </div>
           );
@@ -277,13 +279,12 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
 
 // ---------- Stats & check-ins ----------
 
-const MOOD_E = ['', '😫', '😕', '🙂', '😃', '🤩'];
-const BADGES: Record<string, [string, string]> = {
-  'first-session': ['🎉', 'First session'],
-  'streak-3': ['🔥', '3-day streak'],
-  'streak-7': ['🏅', '7-day streak'],
-  'streak-30': ['🏆', '30-day streak'],
-  perfect: ['🎯', 'Perfect session'],
+const BADGES: Record<string, [LucideIcon, string]> = {
+  'first-session': [Sparkles, 'First session'],
+  'streak-3': [Flame, '3-day streak'],
+  'streak-7': [Award, '7-day streak'],
+  'streak-30': [Trophy, '30-day streak'],
+  perfect: [Target, 'Perfect session'],
 };
 
 export function Stats({ onBack }: { onBack?: () => void }) {
@@ -307,11 +308,11 @@ export function Stats({ onBack }: { onBack?: () => void }) {
       <Header title="Progress" onBack={onBack} />
       <div className="stat-row">
         <div className="stat">
-          <b>🔥 {s.streak}</b>
+          <b><Flame size={20} className="ic-fire" /> {s.streak}</b>
           <small>streak (best {s.bestStreak})</small>
         </div>
         <div className="stat">
-          <b>⭐ {s.xp}</b>
+          <b><Star size={20} className="ic-star" /> {s.xp}</b>
           <small>XP</small>
         </div>
         <div className="stat">
@@ -323,7 +324,7 @@ export function Stats({ onBack }: { onBack?: () => void }) {
         {(['ig', 'ja'] as LangId[]).map((l) => (
           <div key={l} className="stat">
             <b>
-              {PACKS[l].flag} {knownCount(l)}
+              <Flag lang={l} size={22} /> {knownCount(l)}
             </b>
             <small>
               {PACKS[l].name} items known · unit {s.progress[l].unit + 1}
@@ -351,9 +352,9 @@ export function Stats({ onBack }: { onBack?: () => void }) {
       <Card>
         <b>Badges</b>
         <div className="badges">
-          {Object.entries(BADGES).map(([id, [e, t]]) => (
+          {Object.entries(BADGES).map(([id, [BadgeIcon, t]]) => (
             <div key={id} className={`badgeitem ${s.badges.includes(id) ? 'got' : ''}`}>
-              <Sprite emoji={e} size={40} />
+              <span className="ic-tile badge-ic"><BadgeIcon size={24} /></span>
               <small>{t}</small>
             </div>
           ))}
@@ -367,10 +368,10 @@ export function Stats({ onBack }: { onBack?: () => void }) {
           .slice(0, 40)
           .map((c) => (
             <div key={c.at} className="lib-row">
-              <span className="big-emoji">{MOOD_E[c.mood]}</span>
+              <MoodFace v={c.mood} size={36} />
               <div className="grow">
                 <b>
-                  {PACKS[c.lang].flag} {new Date(c.at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · {c.minutes} min · +{c.xp} XP
+                  <Flag lang={c.lang} size={18} /> {new Date(c.at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · {c.minutes} min · +{c.xp} XP
                 </b>
                 <div className="hint">
                   {c.total ? `${Math.round((c.correct / c.total) * 100)}% right` : ''}
@@ -438,7 +439,7 @@ export function Settings({ go }: { go: (s: string) => void }) {
       {!canInstall && /iPhone|iPad|iPod/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && (
         <Card className="install-card">
           <div className="row gap">
-            <Sprite emoji="📲" size={44} />
+            <span className="ic-tile"><Smartphone size={26} /></span>
             <div className="grow">
               <b>Install on iPhone or iPad</b>
               <div className="hint">In Safari, tap Share, then “Add to Home Screen”. Installed, it works offline and Safari keeps your progress safe.</div>
@@ -449,7 +450,7 @@ export function Settings({ go }: { go: (s: string) => void }) {
       {canInstall && (
         <Card className="install-card">
           <div className="row gap">
-            <Sprite emoji="📲" size={44} />
+            <span className="ic-tile"><Smartphone size={26} /></span>
             <div className="grow">
               <b>Install Re:Lingo</b>
               <div className="hint">Get an app icon and study offline, on phone or PC.</div>
@@ -534,11 +535,11 @@ export function Settings({ go }: { go: (s: string) => void }) {
         </label>
         <div className="hint">No sound on iPhone? Check the silent switch and the volume.</div>
         <div className="hint">
-          No device ships a real Igbo voice yet. Native recordings (★) always play first, then your Voice Bank, then this approximate voice, which gets vowels roughly right but not tones.
+          No device ships a real Igbo voice yet. Native recordings (marked “native speaker”) always play first, then your Voice Bank, then this approximate voice, which gets vowels roughly right but not tones.
         </div>
         <div className="row gap">
           <Btn kind="soft" onClick={() => say({ lang: 'ig', text: 'Kedu ka ị mere? Aha m bụ Ada.' })}>
-            🤖 Test robot Igbo
+            <Bot size={18} /> Test robot Igbo
           </Btn>
           <small className="hint">{hasVoice('ig') ? 'Igbo voice found!' : `as “${igboRespell('Kedu ka ị mere?', 'it')}”`}</small>
         </div>
@@ -562,10 +563,10 @@ export function Settings({ go }: { go: (s: string) => void }) {
               }
             }}
           >
-            🔔 Allow notifications
+            <Bell size={18} /> Allow notifications
           </Btn>
           <Btn kind="soft" disabled={!st.reminderTime} onClick={() => download('relingo-reminder.ics', icsFor(st.reminderTime), 'text/calendar')}>
-            📅 Add to my calendar
+            <CalendarPlus size={18} /> Add to my calendar
           </Btn>
         </div>
         <div className="hint">The app nudges you at this time while it’s open. For a reminder that always fires, add the daily event to your phone or PC calendar.</div>
@@ -575,10 +576,10 @@ export function Settings({ go }: { go: (s: string) => void }) {
         <div className="hint">Everything is stored on this device only. Back it up to move to another device.</div>
         <div className="row gap wrap">
           <Btn kind="soft" onClick={() => download(`relingo-backup-${today()}.json`, exportState(), 'application/json')}>
-            ⬇ Export backup
+            <Download size={18} /> Export backup
           </Btn>
           <label className="btn btn-soft filebtn">
-            ⬆ Import backup
+            <Upload size={18} /> Import backup
             <input
               type="file"
               accept="application/json"
@@ -607,7 +608,7 @@ export function Settings({ go }: { go: (s: string) => void }) {
         </div>
       </Card>
       <Btn kind="ghost" onClick={() => go('about')}>
-        ℹ About the method & credits
+        <Info size={18} /> About the method & credits
       </Btn>
     </div>
   );
@@ -665,6 +666,9 @@ export function About({ onBack }: { onBack: () => void }) {
         <ul className="credits">
           <li>Igbo recordings: Chizoba Obasi, “Igbo Blind Spot Dataset” (CC BY 4.0). Some files are played in short segments.</li>
           <li>3D sprites: Microsoft Fluent Emoji (MIT), resized to WebP.</li>
+          <li>Stroke order: KanjiVG by Ulrich Apel (CC BY-SA 3.0), converted to a JSON file.</li>
+          <li>Pitch accent: Kanjium by Uros O. (CC BY-SA 4.0), matched to the course words.</li>
+          <li>Icons: Lucide (ISC).</li>
           <li>Spaced repetition: ts-fsrs by open-spaced-repetition (MIT).</li>
           <li>Fonts: Fredoka and Nunito (SIL Open Font License) via Fontsource.</li>
           <li>Animation: Motion (MIT). Confetti: canvas-confetti (ISC).</li>

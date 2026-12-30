@@ -4,7 +4,8 @@ import type { LangId } from '../content/types';
 import { igListening, type ListenTask } from '../content/ig/listening';
 import { Mascot } from '../components/Mascot';
 import { sayOpts } from '../components/Quiz';
-import { Btn, Card, Header, RecordCompare, shuffle, SpeakBtn, Sprite, TText } from '../components/ui';
+import { Btn, Card, Header, RecordCompare, shuffle, SpeakBtn, TText } from '../components/ui';
+import { Check, CheckCircle2, Ear, Headphones, Mic, Pause, Play, Snail, Volume2 } from '../components/Icon';
 import { playClip, say, sayEnglish, soundSource, stopAll } from '../lib/audio';
 import { indexPack, itemMeaning, itemText, PACKS, type Item } from '../lib/packs';
 import { sfx } from '../lib/sfx';
@@ -23,11 +24,11 @@ export function ListeningLab({ onBack }: { onBack: () => void }) {
       <div className="stack">
         {igListening.map((t) => (
           <Card key={t.audio} className="list-row" onClick={() => setOpen(t)}>
-            <Sprite emoji="🎧" size={40} />
+            <span className="ic-tile"><Headphones size={24} /></span>
             <div className="grow">
               <b>{t.title}</b>
             </div>
-            <span className="pill">{done.includes(t.audio) ? '✓' : `L${t.level}`}</span>
+            <span className="pill">{done.includes(t.audio) ? <Check size={14} /> : `L${t.level}`}</span>
           </Card>
         ))}
       </div>
@@ -62,10 +63,10 @@ function ListenTaskView({ task, onBack }: { task: ListenTask; onBack: () => void
         <Mascot mood={stage === 2 ? 'cheer' : 'think'} size={70} talk />
         <div className="row gap">
           <Btn big kind="gold" onClick={() => play()}>
-            🔊 Play
+            <Volume2 size={18} /> Play
           </Btn>
           <Btn kind="soft" onClick={() => play(0.75)}>
-            🐢 Slower
+            <Snail size={18} /> Slower
           </Btn>
         </div>
         <small className="hint">Played {plays}×. Two or three listens is normal.</small>
@@ -141,7 +142,7 @@ function ListenTaskView({ task, onBack }: { task: ListenTask; onBack: () => void
               onBack();
             }}
           >
-            Done ✓
+            Done <Check size={18} />
           </Btn>
         </Card>
       )}
@@ -252,9 +253,9 @@ export function AudioLesson({ lang, onBack }: { lang: LangId; onBack: () => void
         </motion.div>
         <div className="big-phase">
           {phase === 'idle' && 'Ready when you are'}
-          {phase === 'prompt' && '👂 Listen…'}
-          {phase === 'you' && '🎤 Your turn: say it!'}
-          {(phase === 'answer' || phase === 'again') && '✅ Here’s how it sounds'}
+          {phase === 'prompt' && <><Ear size={22} /> Listen…</>}
+          {phase === 'you' && <><Mic size={22} /> Your turn: say it!</>}
+          {(phase === 'answer' || phase === 'again') && <><CheckCircle2 size={22} /> Here’s how it sounds</>}
           {phase === 'done' && 'Lesson complete!'}
         </div>
         {it && phase !== 'done' && (
@@ -268,11 +269,11 @@ export function AudioLesson({ lang, onBack }: { lang: LangId; onBack: () => void
         <div className="row gap wrap center">
           {phase === 'idle' || phase === 'done' ? (
             <Btn big kind="gold" onClick={() => start(phase === 'done' ? 0 : i)}>
-              ▶ {phase === 'done' ? 'Again' : i > 0 ? 'Continue' : 'Start'}
+              <Play size={18} /> {phase === 'done' ? 'Again' : i > 0 ? 'Continue' : 'Start'}
             </Btn>
           ) : (
             <Btn big kind="soft" onClick={pause}>
-              ⏸ Pause
+              <Pause size={18} /> Pause
             </Btn>
           )}
           <Btn kind="ghost" onClick={() => setShowText(!showText)}>

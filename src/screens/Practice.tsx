@@ -1,3 +1,4 @@
+import { BookOpen, Check, Footprints, Hash, Headphones, Languages, Layers, LibraryIcon, MessageCircle, Mic, Music, PenLine, ScrollText, Volume2, Zap } from '../components/Icon';
 import { motion } from 'motion/react';
 import { useMemo, useState } from 'react';
 import type { Dialogue, LangId, ReadingPassage, Story } from '../content/types';
@@ -12,41 +13,46 @@ import { sfx } from '../lib/sfx';
 import { strength } from '../lib/srs';
 import { setState, useStore } from '../lib/store';
 import { markDone, syncUnit } from '../lib/progress';
+import { WritePad } from '../components/Write';
+import { PitchLine, pitchOf } from '../components/Pitch';
 
 export function PracticeHub({ lang, go }: { lang: LangId; go: (s: string) => void }) {
   const tiles =
     lang === 'ig'
       ? [
-          ['audiolesson', '🚶🏾', 'Audio lesson', 'Hands-free: hear English, say it in Igbo, hear the answer.'],
-          ['listening', '🎧', 'Listening lab', 'Real native recordings: gist, words, then shadow.'],
-          ['tones', '🎵', 'Tone lab', 'Hear how pitch changes meaning, with native recordings.'],
-          ['numbers', '🔢', 'Number ears', 'Hear a number, tap it. Real voice.'],
-          ['chats', '💬', 'Chats', 'Role-play everyday conversations.'],
-          ['stories', '📖', 'Stories', 'Picture stories read aloud.'],
-          ['readings', '📜', 'Reading', 'Short texts with questions.'],
-          ['drill', '⚡', 'Quick drill', 'Ten fast questions on what you know.'],
-          ['library', '🗂️', 'Phrasebook', 'Every word, phrase and pattern.'],
-          ['voicebank', '🎙️', 'Voice Bank', 'Record family or friends saying phrases.'],
+          ['audiolesson', Footprints, 'Audio lesson', 'Hands-free: hear English, say it in Igbo, hear the answer.'],
+          ['listening', Headphones, 'Listening lab', 'Real native recordings: gist, words, then shadow.'],
+          ['tones', Music, 'Tone lab', 'Hear how pitch changes meaning, with native recordings.'],
+          ['numbers', Hash, 'Number ears', 'Hear a number, tap it. Real voice.'],
+          ['chats', MessageCircle, 'Chats', 'Role-play everyday conversations.'],
+          ['stories', BookOpen, 'Stories', 'Picture stories read aloud.'],
+          ['readings', ScrollText, 'Reading', 'Short texts with questions.'],
+          ['drill', Zap, 'Quick drill', 'Ten fast questions on what you know.'],
+          ['library', LibraryIcon, 'Phrasebook', 'Every word, phrase and pattern.'],
+          ['voicebank', Mic, 'Voice Bank', 'Record family or friends saying phrases.'],
         ]
       : [
-          ['audiolesson', '🚶', 'Audio lesson', 'Hands-free: hear English, say it in Japanese, hear the answer.'],
-          ['kana', '🔤', 'Kana', 'Hiragana & katakana charts and drills.'],
-          ['kanji', '🈶', 'Kanji', 'N5–N4 kanji with memory hooks.'],
-          ['readings', '📚', 'Graded reading', 'From kana-only to no furigana.'],
-          ['chats', '💬', 'Chats', 'Role-play: konbini, ramen, train…'],
-          ['stories', '📖', 'Stories', 'Picture stories read aloud.'],
-          ['drill', '⚡', 'Quick drill', 'Ten fast questions on what you know.'],
-          ['library', '🗂️', 'Phrasebook', 'Every word, phrase and grammar point.'],
-          ['voicebank', '🎙️', 'Voice Bank', 'Record a native friend saying phrases.'],
+          ['audiolesson', Footprints, 'Audio lesson', 'Hands-free: hear English, say it in Japanese, hear the answer.'],
+          ['kana', Languages, 'Kana', 'Hiragana & katakana charts and drills.'],
+          ['kanji', Layers, 'Kanji', 'N5–N4 kanji with memory hooks.'],
+          ['writing', PenLine, 'Writing', 'Trace kana and kanji in stroke order.'],
+          ['readings', BookOpen, 'Graded reading', 'From kana-only to no furigana.'],
+          ['chats', MessageCircle, 'Chats', 'Role-play: konbini, ramen, train…'],
+          ['stories', BookOpen, 'Stories', 'Picture stories read aloud.'],
+          ['drill', Zap, 'Quick drill', 'Ten fast questions on what you know.'],
+          ['library', LibraryIcon, 'Phrasebook', 'Every word, phrase and grammar point.'],
+          ['voicebank', Mic, 'Voice Bank', 'Record a native friend saying phrases.'],
         ];
   return (
     <div className="screen">
       <Header title="Practice" />
       <div className="tile-grid">
-        {tiles.map(([id, e, t, d], i) => (
+        {(tiles as [string, typeof Mic, string, string][]).map(([id, Ic, t, d], i) => (
           <motion.div key={id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
             <Card className="tile" onClick={() => go(id)}>
-              <Sprite emoji={e} size={52} />
+              <span className="ic-tile">
+                <Ic size={30} />
+              </span>
               <b>{t}</b>
               <small>{d}</small>
             </Card>
@@ -81,7 +87,7 @@ export function Drill({ lang, keys, title, onBack }: { lang: LangId; keys?: stri
     );
   return (
     <div className="screen">
-      <Header title={title ?? 'Quick drill'} onBack={onBack} right={<span className="pill">{right} ✓</span>} />
+      <Header title={title ?? 'Quick drill'} onBack={onBack} right={<span className="pill">{right} <Check size={14} /></span>} />
       {n >= queue.length ? (
         <div className="empty">
           <Mascot mood="cheer" size={110} />
@@ -136,7 +142,7 @@ export function KanaScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (
       </div>
       <div className="row gap wrap">
         <Btn kind="gold" onClick={() => onDrill(list.filter((k) => ['vowels', 'k', 's', 't', 'n', 'h', 'm', 'y', 'r', 'w', 'n-final'].includes(k.group)).map((k) => itemKey('ja', 'k', k.char)), `Drill: basic ${script}`)}>
-          ⚡ Drill basic {script}
+          <Zap size={16} /> Drill basic {script}
         </Btn>
         <Btn kind="soft" onClick={() => onDrill(list.map((k) => itemKey('ja', 'k', k.char)), `Drill: all ${script}`)}>
           Drill all
@@ -197,7 +203,7 @@ export function KanjiScreen({ onBack, onDrill }: { onBack: () => void; onDrill: 
         ))}
       </div>
       <Btn kind="gold" onClick={() => onDrill(list.map((k) => itemKey('ja', 'j', k.char)), `Drill: ${lvl} kanji`)}>
-        ⚡ Drill {lvl} kanji
+        <Zap size={16} /> Drill {lvl} kanji
       </Btn>
       <div className="kanji-grid">
         {list.map((k) => (
@@ -280,7 +286,7 @@ export function AkwaGame({ rounds, onDone }: { rounds?: number; onDone?: (right:
   return (
     <div className="center-col">
       <Btn big kind="gold" onClick={() => play()}>
-        🔊 Play
+        <Volume2 size={20} /> Play
       </Btn>
       <div className="akwa-row">
         {AKWA.map((a) => (
@@ -341,7 +347,9 @@ export function ToneLab({ onBack }: { onBack: () => void }) {
               <Sprite emoji={a.emoji} size={56} />
               <b className="lang-ig">{a.word}</b>
               <PitchDots tones={a.tones} />
-              <small>{a.m} 🔊</small>
+              <small>
+                {a.m} <Volume2 size={12} />
+              </small>
             </motion.button>
           ))}
           <div className="akwa disabled">
@@ -364,10 +372,10 @@ export function ToneLab({ onBack }: { onBack: () => void }) {
         <TText lang="ig" text="Ọ nà-èrì ọ̀jị̀ n'ụ̀tụ̀tụ̀." meaning="She/he eats kola nut in the morning." />
         <div className="row gap">
           <Btn kind="good" onClick={() => play('kola-morning')}>
-            🔊 With tones
+            <Volume2 size={16} /> With tones
           </Btn>
           <Btn kind="soft" onClick={() => play('kola-morning-flat')}>
-            🔊 Flat
+            <Volume2 size={16} /> Flat
           </Btn>
         </div>
       </Card>
@@ -377,13 +385,13 @@ export function ToneLab({ onBack }: { onBack: () => void }) {
         <p className="hint">Three words that differ by tone and by the vowel o vs ọ. Listen for the open ọ in the last one: jaw a little lower, sound a little “wider”.</p>
         <div className="row gap wrap">
           <Btn kind="soft" onClick={() => play('tone-oke-1')}>
-            🔊 oke
+            <Volume2 size={16} /> oke
           </Btn>
           <Btn kind="soft" onClick={() => play('tone-oke-2')}>
-            🔊 òkè
+            <Volume2 size={16} /> òkè
           </Btn>
           <Btn kind="soft" onClick={() => play('tone-oke-3')}>
-            🔊 ọkè
+            <Volume2 size={16} /> ọkè
           </Btn>
         </div>
       </Card>
@@ -406,7 +414,7 @@ export function NumberEars({ onBack }: { onBack: () => void }) {
       <div className="center-col">
         <Mascot mood={picked == null ? 'think' : picked === t ? 'cheer' : 'sad'} size={90} />
         <Btn big kind="gold" onClick={() => play(t)}>
-          🔊 Play number
+          <Volume2 size={20} /> Play number
         </Btn>
         <div className="num-grid">
           {nums.map((n) => (
@@ -490,7 +498,7 @@ export function ChatsList({ lang, onBack }: { lang: LangId; onBack: () => void }
               <b>{d.title}</b>
               <div className="hint">{d.intro}</div>
             </div>
-            <span className="pill">{prog.doneDialogues.includes(d.id) ? '✓' : `L${d.level}`}</span>
+            <span className="pill">{prog.doneDialogues.includes(d.id) ? <Check size={14} /> : `L${d.level}`}</span>
           </Card>
         ))}
       </div>
@@ -532,7 +540,7 @@ export function StoriesList({ lang, onBack }: { lang: LangId; onBack: () => void
                 <Ruby lang={lang} text={s.title} />
               </b>
               <small>{s.titleEn}</small>
-              <span className="pill">{prog.doneStories.includes(s.id) ? '✓ read' : `Level ${s.level}`}</span>
+              <span className="pill">{prog.doneStories.includes(s.id) ? <><Check size={14} /> read</> : `Level ${s.level}`}</span>
             </Card>
           </motion.div>
         ))}
@@ -576,13 +584,15 @@ export function ReadingsList({ lang, onBack }: { lang: LangId; onBack: () => voi
               .filter((r) => r.level === l)
               .map((r) => (
                 <Card key={r.id} className="list-row" onClick={() => setOpen(r)}>
-                  <Sprite emoji="📜" size={36} />
+                  <span className="ic-tile small">
+                    <ScrollText size={20} />
+                  </span>
                   <div className="grow">
                     <b className={`lang-${lang}`}>
                       <Ruby lang={lang} text={r.title} />
                     </b>
                   </div>
-                  <span className="pill">{prog.doneReadings.includes(r.id) ? '✓' : `L${r.level}`}</span>
+                  <span className="pill">{prog.doneReadings.includes(r.id) ? <Check size={14} /> : `L${r.level}`}</span>
                 </Card>
               ))}
           </div>
@@ -622,6 +632,7 @@ export function Library({ lang, onBack }: { lang: LangId; onBack: () => void }) 
               <Sprite emoji={w.emoji} size={36} />
               <div className="grow">
                 <TText lang={lang} text={w.term} romaji={w.romaji} meaning={w.meaning} size="sm" forceMeaning />
+                {lang === 'ja' && pitchOf(w.id) !== undefined && (w.reading || /^[\u3040-\u30ffー]+$/.test(w.term)) && <PitchLine reading={w.reading ?? w.term} accent={pitchOf(w.id)!} />}
                 {w.note && <small className="hint">{w.note}</small>}
               </div>
               <SpeakBtn opts={{ lang, text: w.term, speech: w.reading && /[ぁ-ん]/.test(w.reading) ? w.reading : undefined, audio: w.audio, bankKey: itemKey(lang, 'w', w.id) }} size="sm" slowToo={false} />
@@ -651,6 +662,109 @@ export function Library({ lang, onBack }: { lang: LangId; onBack: () => void }) 
             </Card>
           ))}
       </div>
+    </div>
+  );
+}
+
+// ---------- Writing ----------
+
+/** Trace kana or kanji stroke by stroke, one after another. Stroke data: KanjiVG. */
+export function WriteDrill({ onBack }: { onBack: () => void }) {
+  const pack = PACKS.ja;
+  const intro = useStore((s) => s.progress.ja.introduced);
+  const [set, setSet] = useState<'hiragana' | 'katakana' | 'kanji' | null>(null);
+  const [queue, setQueue] = useState<{ char: string; label: string; say: string }[]>([]);
+  const [n, setN] = useState(0);
+  const [clean, setClean] = useState(0);
+  const pick = (which: 'hiragana' | 'katakana' | 'kanji') => {
+    const known = new Set(intro);
+    let pool: { char: string; label: string; say: string }[];
+    if (which === 'kanji') {
+      const all = pack.kanji ?? [];
+      const mine = all.filter((k) => known.has(itemKey('ja', 'j', k.char)));
+      pool = (mine.length >= 5 ? mine : all.slice(0, 20)).map((k) => ({ char: k.char, label: k.meanings.slice(0, 2).join(', '), say: k.kun[0]?.replace(/[.-]/g, '') || k.on[0] || k.char }));
+    } else {
+      const all = (pack.kana ?? []).filter((k) => k.script === which && [...k.char].length === 1);
+      const mine = all.filter((k) => known.has(itemKey('ja', 'k', k.char)));
+      pool = (mine.length >= 5 ? mine : all.slice(0, 15)).map((k) => ({ char: k.char, label: `“${k.romaji}”`, say: k.char }));
+    }
+    setQueue(shuffle(pool).slice(0, 8));
+    setN(0);
+    setClean(0);
+    setSet(which);
+  };
+  if (!set)
+    return (
+      <div className="screen">
+        <Header title="Writing" onBack={onBack} />
+        <div className="hint">Trace each character with your finger or mouse, in stroke order. Writing it by hand helps the shape stick. Your own learned characters come first.</div>
+        <div className="stack">
+          {(
+            [
+              ['hiragana', 'Hiragana', 'あ い う'],
+              ['katakana', 'Katakana', 'ア イ ウ'],
+              ['kanji', 'Kanji', '日 人 山'],
+            ] as const
+          ).map(([id, t, ex]) => (
+            <Card key={id} className="list-row" onClick={() => pick(id)}>
+              <span className="ic-tile">
+                <PenLine size={24} />
+              </span>
+              <div className="grow">
+                <b>{t}</b>
+                <div className="hint lang-ja">{ex}</div>
+              </div>
+            </Card>
+          ))}
+        </div>
+        <div className="credit">Stroke order: KanjiVG by Ulrich Apel, CC BY-SA 3.0.</div>
+      </div>
+    );
+  const cur = queue[n];
+  if (!cur)
+    return (
+      <div className="screen">
+        <Header title="Writing" onBack={onBack} />
+        <div className="empty">
+          <Mascot mood="cheer" size={100} />
+          <h2>
+            {clean} of {queue.length} clean on the first go
+          </h2>
+          <div className="row gap center">
+            <Btn kind="soft" onClick={() => setSet(null)}>
+              Pick another set
+            </Btn>
+            <Btn onClick={() => pick(set)}>Write more</Btn>
+          </div>
+        </div>
+      </div>
+    );
+  return (
+    <div className="screen">
+      <Header title="Writing" onBack={() => setSet(null)} right={<span className="pill">{n + 1} / {queue.length}</span>} />
+      <Bar value={n / queue.length} />
+      <Pop k={cur.char + n}>
+        <div className="center-col">
+          <div className="row gap center">
+            <b className="q-meaning">{cur.label}</b>
+            <SpeakBtn opts={{ lang: 'ja', text: cur.say }} />
+          </div>
+          <WritePad
+            key={cur.char + n}
+            char={cur.char}
+            onDone={(ok) => {
+              if (ok) setClean((c) => c + 1);
+              setState((s) => {
+                s.xp += ok ? 5 : 2;
+              });
+              setTimeout(() => setN((x) => x + 1), 900);
+            }}
+          />
+          <Btn kind="ghost" onClick={() => setN(n + 1)}>
+            Skip
+          </Btn>
+        </div>
+      </Pop>
     </div>
   );
 }
