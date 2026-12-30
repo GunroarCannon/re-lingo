@@ -4,7 +4,7 @@ import type { AudioClip } from '../types';
 // (github.com/chizkidd/igbo-asr-tonal-evaluation), CC BY 4.0.
 // Changes made: some files are played as time segments to isolate single words.
 const C = 'Chizoba Obasi, CC BY 4.0';
-const f = (n: string) => `/audio/ig/${n}.m4a`;
+const f = (n: string) => `/audio/ig/${n}.mp3`;
 const seg = (file: string, start: number, end: number, text: string): AudioClip => ({
   src: f(file),
   start,
