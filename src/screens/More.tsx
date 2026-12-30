@@ -516,8 +516,36 @@ export function Settings({ go }: { go: (s: string) => void }) {
             ))}
           </div>
         </label>
-        <label className="toggle">
-          <input type="checkbox" checked={st.romaji} onChange={(e) => set('romaji', e.target.checked)} /> Show romaji (Japanese)
+        <label className="field">
+          Romaji (Japanese in Latin letters)
+          <div className="seg small">
+            {(
+              [
+                [true, 'Always'],
+                ['auto', 'Only for kana I can’t read yet'],
+                [false, 'Never'],
+              ] as const
+            ).map(([v, t]) => (
+              <button key={String(v)} className={st.romaji === v ? 'on' : ''} onClick={() => set('romaji', v)}>
+                {t}
+              </button>
+            ))}
+          </div>
+        </label>
+        <label className="field">
+          New kana per session
+          <div className="seg small">
+            {(
+              [
+                ['sprint', 'Sprint: up to a full session'],
+                ['steady', 'Steady: 3 a session'],
+              ] as const
+            ).map(([v, t]) => (
+              <button key={v} className={st.kanaPace === v ? 'on' : ''} onClick={() => set('kanaPace', v)}>
+                {t}
+              </button>
+            ))}
+          </div>
         </label>
       </Card>
       <Card>

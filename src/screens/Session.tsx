@@ -15,7 +15,7 @@ import { addCard, dueKeys } from '../lib/srs';
 import { getState, liveStreak, logStudy, setState, today, useStore } from '../lib/store';
 import { AkwaGame } from './Practice';
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, Check, CheckCircle2, Flame, Headphones, Home, Layers, MessageCircle, MoodFace, Pause, Play, Repeat, RotateCcw, Sparkles, Target, Timer, Trophy, X } from '../components/Icon';
+import { ArrowRight, BookOpen, Check, CheckCircle2, Flame, Headphones, Home, Layers, MessageCircle, MoodFace, Pause, Play, Repeat, RotateCcw, Sparkles, Target, Timer, Trophy, Volume2, X } from '../components/Icon';
 import { lastDone, markDone, syncUnit } from '../lib/progress';
 
 type StepId = 'review' | 'learn' | 'shadow' | 'chat' | 'story' | 'recap' | 'checkin';
@@ -57,7 +57,7 @@ export const hasResumable = (lang: LangId) => !!loadSaved(lang);
 
 /** Steps that have nothing to do right now are skipped. */
 function stepEmpty(id: StepId, lang: LangId): boolean {
-  if (id === 'review') return dueKeys(lang).length === 0 && getState().progress[lang].introduced.filter((k) => !k.includes(':g:')).length === 0;
+  if (id === 'review') return dueKeys(lang).length === 0 && getState().progress[lang].introduced.filter((k) => !k.includes(':g:') && !k.includes(':rule:')).length === 0;
   if (id === 'shadow') return shadowLines(lang).length === 0;
   if (id === 'recap') return learnedToday(lang).length === 0;
   return false;
@@ -363,8 +363,10 @@ export function nextNewItems(lang: LangId, n: number): { unit: number; items: It
     if (!pend.length) continue;
     const kana = pend.filter((k) => k.includes(':k:'));
     const other = pend.filter((k) => !k.includes(':k:'));
-    let pick = [...kana.slice(0, Math.min(3, n)), ...other].slice(0, n);
-    if (pick.length < n) pick = [...pick, ...kana.slice(3, 3 + n - pick.length)];
+    // Kana sprint: someone who knows how kana work can take a whole session of them.
+    const cap = getState().settings.kanaPace === 'steady' ? Math.min(3, n) : n;
+    let pick = [...kana.slice(0, cap), ...other].slice(0, n);
+    if (pick.length < n) pick = [...pick, ...kana.slice(cap, cap + n - pick.length)];
     // keep the teaching order: kana, then words, kanji, phrases
     const order = new Map(pend.map((k, i) => [k, i]));
     pick.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
@@ -424,7 +426,28 @@ function secondMode(lang: LangId, it: Item): QuizMode {
   return 'recall';
 }
 
-type LearnTask = { t: 'show'; it: Item } | { t: 'quiz'; it: Item; mode: QuizMode; retry?: boolean } | { t: 'grammar' };
+type LearnTask = { t: 'show'; it: Item } | { t: 'quiz'; it: Item; mode: QuizMode; retry?: boolean } | { t: 'grammar' } | { t: 'rule'; rule: keyof typeof KANA_RULES };
+
+/** Kana families taught as one rule instead of 25 separate shapes. */
+const KANA_RULES = {
+  dakuten: {
+    title: 'Two little marks make a sound buzz',
+    body: 'Add ゛ and the consonant gets your voice behind it. A small circle ゜ turns h into p. You already know the base shapes, so these are free.',
+    rows: [['か ka', 'が ga'], ['さ sa', 'ざ za'], ['た ta', 'だ da'], ['は ha', 'ば ba'], ['は ha', 'ぱ pa']],
+  },
+  combo: {
+    title: 'Small ゃ ゅ ょ squeeze two kana into one beat',
+    body: 'Take a kana ending in i, add a small ya, yu or yo, and say them together as one beat, not two.',
+    rows: [['き + ゃ', 'きゃ kya'], ['し + ゅ', 'しゅ shu'], ['ち + ょ', 'ちょ cho'], ['に + ゃ', 'にゃ nya']],
+  },
+  smalltsu: {
+    title: 'A small っ is a tiny pause',
+    body: 'It has no sound of its own. Stop for one beat, which doubles the next consonant. A long bar ー stretches the vowel before it.',
+    rows: [['きて kite', 'きって kitte'], ['ビル biru', 'ビール bīru'], ['おばさん obasan', 'おばあさん obāsan']],
+  },
+} as const;
+const ruleFor = (it: Item): keyof typeof KANA_RULES | undefined =>
+  it.kind !== 'k' ? undefined : it.data.group === 'dakuten' ? 'dakuten' : it.data.group === 'combo' ? 'combo' : /[っッー]/.test(it.data.char) ? 'smalltsu' : undefined;
 const BATCH = 3;
 
 function LearnStep({ lang, onStats, onDone }: StepProps) {
@@ -442,9 +465,17 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
   // Show 3, quiz those 3 mixed up, then the next 3, then one mixed round over everything.
   const [tasks, setTasks] = useState<LearnTask[]>(() => {
     const out: LearnTask[] = [];
+    const ruled = new Set(getState().progress[lang].introduced.filter((k) => k.startsWith('ja:rule:')).map((k) => k.slice(8)));
     for (let b = 0; b < items.length; b += BATCH) {
       const batch = items.slice(b, b + BATCH);
-      batch.forEach((it) => out.push({ t: 'show', it }));
+      batch.forEach((it) => {
+        const r = ruleFor(it);
+        if (r && !ruled.has(r)) {
+          ruled.add(r);
+          out.push({ t: 'rule', rule: r });
+        }
+        out.push({ t: 'show', it });
+      });
       shuffle(batch).forEach((it) => out.push({ t: 'quiz', it, mode: firstMode(lang, it) }));
       if (b === 0 && grammar) out.push({ t: 'grammar' });
     }
@@ -519,6 +550,42 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
           </Btn>
         </div>
       </Pop>
+    );
+  }
+  if (task.t === 'rule') {
+    const r = KANA_RULES[task.rule];
+    return (
+      <>
+        {bar}
+        <Pop k={'rule' + ti}>
+          <div className="learn grammar-card">
+            <div className="badge-new">RULE</div>
+            <h2>{r.title}</h2>
+            <p>{r.body}</p>
+            <div className="rule-rows">
+              {r.rows.map(([a, b], i) => (
+                <button key={i} className="rule-row" onClick={() => say({ lang: 'ja', text: b.split(' ')[0] })}>
+                  <span className="lang-ja" lang="ja">{a}</span>
+                  <ArrowRight size={18} />
+                  <b className="lang-ja" lang="ja">{b}</b>
+                  <Volume2 size={16} />
+                </button>
+              ))}
+            </div>
+            <Btn
+              big
+              onClick={() => {
+                setState((s) => {
+                  if (!s.progress.ja.introduced.includes(`ja:rule:${task.rule}`)) s.progress.ja.introduced.push(`ja:rule:${task.rule}`);
+                });
+                go();
+              }}
+            >
+              Got the rule →
+            </Btn>
+          </div>
+        </Pop>
+      </>
     );
   }
   if (task.t === 'show') {

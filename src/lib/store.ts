@@ -8,7 +8,8 @@ export interface Settings {
   sessionMinutes: number; // 5 | 10 | 15 | 20 | 30
   hintMode: HintMode; // English hints, both, or target-language immersion
   furigana: 'on' | 'auto' | 'off'; // auto = hide on kanji you have reviewed well
-  romaji: boolean;
+  romaji: boolean | 'auto'; // auto = only on kana you can't read yet
+  kanaPace: 'sprint' | 'steady'; // sprint = up to a whole session of new kana, steady = 3 a session
   speechRate: number; // 0.6 .. 1.1
   approxIgboVoice: boolean; // robot fallback voice when no native Igbo audio exists
   sfx: boolean;
@@ -77,7 +78,8 @@ const defaults: State = {
     sessionMinutes: 15,
     hintMode: 'en',
     furigana: 'on',
-    romaji: true,
+    romaji: 'auto',
+    kanaPace: 'sprint',
     speechRate: 0.9,
     approxIgboVoice: true,
     sfx: true,

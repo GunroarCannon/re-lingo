@@ -144,6 +144,13 @@ export function Ruby({ lang, text }: { lang: LangId; text: string }) {
   );
 }
 
+const SMALL_KANA = /[ゃゅょぁぃぅぇぉっャュョァィゥェォッー]/;
+/** True when every kana in the text is one the learner reads well, so romaji can go. */
+export function kanaKnown(text: string): boolean {
+  const chars = [...text.replace(/\[[^\]]*\]/g, '')].filter((c) => /[\u3041-\u3096\u30a1-\u30fa]/.test(c) && !SMALL_KANA.test(c));
+  return chars.length > 0 && chars.every((c) => strength(`ja:k:${c}`) > 0.5);
+}
+
 export function TText({
   lang,
   text,
@@ -172,7 +179,7 @@ export function TText({
       <div className={`tt-main lang-${lang}`} lang={lang}>
         <Ruby lang={lang} text={text} />
       </div>
-      {lang === 'ja' && st.romaji && romaji && <div className="tt-romaji">{romaji}</div>}
+      {lang === 'ja' && romaji && (st.romaji === true || (st.romaji === 'auto' && !kanaKnown(text))) && <div className="tt-romaji">{romaji}</div>}
       {meaning &&
         (hideMeaning ? (
           <button className="tt-reveal" onClick={() => setReveal(true)}>

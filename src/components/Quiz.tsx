@@ -147,7 +147,8 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
         case 'read':
           return { label: itemMeaning(o), emoji: itemEmoji(o), correct, item: o };
         case 'recall':
-          return { label: itemText(o), sub: st.romaji ? romajiOf(o) : undefined, correct, item: o };
+          // No romaji on recall options: reading the kana is the point.
+          return { label: itemText(o), correct, item: o };
         case 'kana':
           return { label: o.kind === 'k' ? o.data.romaji : '', correct, item: o };
         case 'kanaSound':
@@ -346,8 +347,8 @@ export function LearnCard({ lang, item, onNext }: { lang: LangId; item: Item; on
           <div className="kana-big">{item.data.char}</div>
           <div className="q-meaning">{item.data.meanings.join(', ')}</div>
           <div className="kanji-readings">
-            {item.data.on.length > 0 && <span>音 {item.data.on.join('、')}</span>}
-            {item.data.kun.length > 0 && <span>訓 {item.data.kun.join('、')}</span>}
+            {item.data.on.length > 0 && <span><small>on’yomi (Chinese-style)</small> <span lang="ja">{item.data.on.join('、')}</span></span>}
+            {item.data.kun.length > 0 && <span><small>kun’yomi (Japanese)</small> <span lang="ja">{item.data.kun.join('、')}</span></span>}
           </div>
           <div className="examples">
             {item.data.examples.map((e) => (

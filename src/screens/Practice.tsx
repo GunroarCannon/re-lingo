@@ -10,7 +10,7 @@ import { Bar, Btn, Card, Header, Pop, Ruby, Sheet, shuffle, SpeakBtn, Sprite, TT
 import { playClip } from '../lib/audio';
 import { indexPack, itemKey, PACKS, type Item } from '../lib/packs';
 import { sfx } from '../lib/sfx';
-import { strength } from '../lib/srs';
+import { addCard, grade, Rating, strength } from '../lib/srs';
 import { setState, useStore } from '../lib/store';
 import { markDone, syncUnit } from '../lib/progress';
 import { WritePad } from '../components/Write';
@@ -130,6 +130,18 @@ export function KanaScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (
   const list = (pack.kana ?? []).filter((k) => k.script === script);
   const groups = [...new Set(list.map((k) => k.group))];
   const selItem = sel ? indexPack('ja').items.get(itemKey('ja', 'k', sel)) : undefined;
+  const intro = useStore((s) => s.progress.ja.introduced);
+  const markKnown = (keys: string[], g: string) => {
+    if (!confirm(`Mark the ${g} row as known? It will show up in reviews instead of lessons.`)) return;
+    for (const k of keys) {
+      addCard(k);
+      grade(k, Rating.Easy);
+    }
+    setState((s) => {
+      for (const k of keys) if (!s.progress.ja.introduced.includes(k)) s.progress.ja.introduced.push(k);
+    });
+    syncUnit('ja');
+  };
   return (
     <div className="screen">
       <Header title="Kana" onBack={onBack} />
@@ -148,9 +160,17 @@ export function KanaScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (
           Drill all
         </Btn>
       </div>
+      <div className="hint">Already read some rows? Mark them as known and the course skips ahead. They still come back in review, so anything shaky gets caught.</div>
       {groups.map((g) => (
         <div key={g} className="kana-group">
-          <div className="kana-group-name">{g}</div>
+          <div className="row gap kana-group-head">
+            <div className="kana-group-name grow">{g}</div>
+            {list.some((k) => k.group === g && !intro.includes(itemKey('ja', 'k', k.char))) && (
+              <button className="chip small" onClick={() => markKnown(list.filter((k) => k.group === g).map((k) => itemKey('ja', 'k', k.char)), g)}>
+                <Check size={14} /> I know this row
+              </button>
+            )}
+          </div>
           <div className="kana-grid">
             {list
               .filter((k) => k.group === g)

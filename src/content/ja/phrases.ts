@@ -49,7 +49,7 @@ export const phrasesByUnit: Phrase[][] = [
     ['yukkuri', 'ゆっくり話[はな]してください。', 'Yukkuri hanashite kudasai.', 'Please speak slowly.', 'learner', undefined, 'slowly speak please'],
     ['wakarimashita', 'わかりました。', 'Wakarimashita.', 'Got it. / Understood.', 'learner,aizuchi', 'Past tense because you have just understood.'],
     ['wakarimasen', 'わかりません。', 'Wakarimasen.', 'I don\'t understand.', 'learner', 'Softer: ちょっとわかりません.'],
-    ['chotto-matte', 'ちょっと待[ま]ってください。', 'Chotto matte kudasai.', 'Please wait a moment.', 'request', 'Casual: ちょっと待って！'],
+    ['chotto-matte', 'ちょっと待[ま]ってください。', 'Chotto matte kudasai.', 'Please wait a moment (polite).', 'request', 'Casual: ちょっと待って！'],
     ['nihongo-de-nan', 'これは日本語[にほんご]で何[なん]ですか。', 'Kore wa nihongo de nan desu ka?', 'What is this called in Japanese?', 'learner,question', 'Swap これ for an English word: "Apple" は日本語で何ですか.', 'this [topic] Japanese in what is [?]'],
   ]),
   // Unit 4
@@ -220,7 +220,7 @@ export const phrasesByUnit: Phrase[][] = [
   ]),
   // Unit 19
   mk(10, [
-    ['shoushou-omachi', '少々[しょうしょう]お待[ま]ちください。', 'Shōshō omachi kudasai.', 'Please wait a moment.', 'keigo,shopping', 'Formal version of ちょっと待ってください.'],
+    ['shoushou-omachi', '少々[しょうしょう]お待[ま]ちください。', 'Shōshō omachi kudasai.', 'Please wait a moment (formal, said by staff).', 'keigo,shopping', 'Formal version of ちょっと待ってください.'],
     ['kashikomarimashita', 'かしこまりました。', 'Kashikomarimashita.', 'Certainly. (staff)', 'keigo', 'Humble "understood" — what staff say to customers.'],
     ['tanaka-san-irasshaimasu', '田中[たなか]さんはいらっしゃいますか。', 'Tanaka-san wa irasshaimasu ka?', 'Is Mr/Ms Tanaka in?', 'keigo,work,question'],
     ['to-moushimasu', '私[わたし]はアレックスと申[もう]します。', 'Watashi wa Arekkusu to mōshimasu.', 'My name is Alex. (humble)', 'keigo,self-intro'],
