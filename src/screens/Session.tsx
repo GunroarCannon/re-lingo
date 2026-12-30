@@ -15,6 +15,7 @@ import { addCard, dueKeys } from '../lib/srs';
 import { getState, liveStreak, logStudy, setState, today, useStore } from '../lib/store';
 import { AkwaGame } from './Practice';
 import { dailyListenTask, ListenTaskView } from './Listen';
+import { PitchLine, pitchOf } from '../components/Pitch';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRight, BookOpen, Check, CheckCircle2, Flame, Headphones, Home, Layers, MessageCircle, MoodFace, Pause, Play, Repeat, RotateCcw, Sparkles, Target, Timer, Trophy, Volume2, X } from '../components/Icon';
 import { lastDone, markDone, syncUnit } from '../lib/progress';
@@ -29,6 +30,14 @@ const STEPS: { id: StepId; label: string; icon: LucideIcon; share: number; why: 
   { id: 'recap', label: 'Quick recap', icon: Layers, share: 0.05, why: 'Today’s new words once more after a break. Remembering after a gap is what makes them last.' },
   { id: 'checkin', label: 'Check-in', icon: CheckCircle2, share: 0.05, why: 'Notice how it went, so the next session can aim at what felt hard.' },
 ];
+
+/** Time per part, per language: Igbo leans on listening, Japanese on reading. */
+const SHARES: Record<LangId, Record<StepId, number>> = {
+  ig: { review: 0.18, learn: 0.2, shadow: 0.24, chat: 0.18, story: 0.12, recap: 0.05, checkin: 0.03 },
+  ja: { review: 0.18, learn: 0.2, shadow: 0.12, chat: 0.15, story: 0.27, recap: 0.05, checkin: 0.03 },
+};
+const shareOf = (id: StepId, lang: LangId) => SHARES[lang][id];
+const labelOf = (id: StepId, lang: LangId, label: string) => (id === 'story' && lang === 'ja' ? 'Reading time' : label);
 
 interface Stats {
   correct: number;
@@ -78,8 +87,8 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
   const [f] = useState(() => focus(lang));
   const step = STEPS[stepIdx];
   // The time left is shared among the remaining parts, so a skipped part gives its time to the rest.
-  const restShare = STEPS.slice(stepIdx).reduce((a, s) => a + s.share, 0);
-  const budget = Math.max(45, ((totalSec - stepStart) * step.share) / restShare);
+  const restShare = STEPS.slice(stepIdx).reduce((a, s) => a + shareOf(s.id, lang), 0);
+  const budget = Math.max(45, ((totalSec - stepStart) * shareOf(step.id, lang)) / restShare);
   const stepLeft = Math.max(0, budget - (elapsed - stepStart));
   const timeUp = stepLeft <= 0 && step.id !== 'checkin';
   const allUp = elapsed >= totalSec && step.id !== 'checkin';
@@ -176,7 +185,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
                   <span className="plan-icon"><s.icon size={22} /></span>
                   <div>
                     <b>
-                      {s.label} <small>· {empty ? 'nothing yet, skipped' : `${Math.max(1, Math.round(s.share * minutes))} min`}</small>
+                      {labelOf(s.id, lang, s.label)} <small>· {empty ? 'nothing yet, skipped' : `${Math.max(1, Math.round(shareOf(s.id, lang) * minutes))} min`}</small>
                     </b>
                     <div className="hint">{s.why}</div>
                   </div>
@@ -235,7 +244,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
       </div>
       <div className="step-head">
         <span className="step-icon"><step.icon size={22} /></span>
-        <b>{step.label}</b>
+        <b>{labelOf(step.id, lang, step.label)}</b>
         {step.id !== 'checkin' && (
           <>
             <span className={`step-time ${timeUp ? 'up' : ''}`}>{timeUp ? 'time’s up' : `${Math.ceil(stepLeft / 60)} min`}</span>
@@ -461,9 +470,16 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
   const [{ unit: unitIdx, items }] = useState(() => todaysItems(lang, per));
   const unit = idx.pack.units[unitIdx];
   const grammar = useMemo(() => {
-    const seen = new Set(getState().progress[lang].introduced);
+    const intro = getState().progress[lang].introduced;
+    const seen = new Set(intro);
     const gid = (unit?.grammar ?? []).find((g) => !seen.has(`${lang}:g:${g}`));
-    return gid ? idx.grammar.get(gid) : undefined;
+    if (gid) return idx.grammar.get(gid);
+    // Grammar felt hard at the last check-in: show the newest pattern once more.
+    if (focus(lang).grammar) {
+      const last = [...intro].reverse().find((k) => k.startsWith(`${lang}:g:`));
+      return last ? idx.grammar.get(last.slice(lang.length + 3)) : undefined;
+    }
+    return undefined;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // Show 3, quiz those 3 mixed up, then the next 3, then one mixed round over everything.
@@ -720,7 +736,19 @@ export function shadowLines(lang: LangId): Item[] {
   lines = lines.filter((it) => src(it) !== 'none');
   // Shadowing trains melody, so whole phrases beat single words; real voices beat synthetic ones.
   const DAY = 86400000;
-  const score = (it: Item) => (seen[it.key] ?? 0) - (src(it) === 'native' || src(it) === 'bank' ? 3 * DAY : 0) - (it.kind === 'p' ? 2 * DAY : 0);
+  const pitchFocus = lang === 'ja' && focus(lang).tones;
+  const score = (it: Item) =>
+    (seen[it.key] ?? 0) -
+    (src(it) === 'native' || src(it) === 'bank' ? 3 * DAY : 0) -
+    (it.kind === 'p' && !pitchFocus ? 2 * DAY : 0) -
+    (pitchFocus && it.kind === 'w' && pitchOf(it.data.id) !== undefined ? 4 * DAY : 0);
+  if (pitchFocus) {
+    // Pitch accent felt hard: add learned words that have pitch marks.
+    for (const k of prog.introduced) {
+      const w = idx.items.get(k);
+      if (w && w.kind === 'w' && pitchOf(w.data.id) !== undefined && !lines.includes(w)) lines.push(w);
+    }
+  }
   return lines.sort((a, b) => score(a) - score(b));
 }
 
@@ -779,7 +807,12 @@ function ShadowStep({ lang, onStats, onDone }: StepProps) {
             <div className="hint">? ? ?</div>
           </div>
         ) : (
-          <TText lang={lang} text={itemText(it)} romaji={romajiOf(it)} meaning={itemMeaning(it)} size="lg" center />
+          <>
+            <TText lang={lang} text={itemText(it)} romaji={romajiOf(it)} meaning={itemMeaning(it)} size="lg" center />
+            {lang === 'ja' && it.kind === 'w' && pitchOf(it.data.id) !== undefined && (it.data.reading || /^[\u3040-\u30ffー]+$/.test(it.data.term)) && (
+              <PitchLine reading={it.data.reading ?? it.data.term} accent={pitchOf(it.data.id)!} />
+            )}
+          </>
         )}
         <SpeakBtn opts={so} auto size="lg" />
         {ph === 2 && (
@@ -874,7 +907,7 @@ function pickStoryOrReading(lang: LangId): { kind: 'story'; id: string } | { kin
   const pool = [
     ...idx.pack.stories.filter((s) => s.level <= level).map((s) => ({ kind: 'story' as const, id: s.id })),
     ...idx.pack.readings.filter((r) => r.level <= Math.ceil(level / 2)).map((r) => ({ kind: 'reading' as const, id: r.id })),
-  ].sort((a, b) => (ld[a.id] ?? 0) - (ld[b.id] ?? 0));
+  ].sort((a, b) => (ld[a.id] ?? 0) - (ld[b.id] ?? 0) + (lang === 'ja' || focus(lang).reading ? (a.kind === 'reading' ? -2 * 86400000 : 0) - (b.kind === 'reading' ? -2 * 86400000 : 0) : 0));
   return pool[0] ?? (idx.pack.stories[0] ? { kind: 'story', id: idx.pack.stories[0].id } : null);
 }
 

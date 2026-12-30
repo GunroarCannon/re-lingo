@@ -9,6 +9,7 @@ export interface Focus {
   tones: boolean; // Igbo tones / Japanese pitch
   kanji: boolean;
   reading: boolean;
+  grammar: boolean;
   reasons: string[];
 }
 
@@ -25,6 +26,7 @@ export function focus(lang: LangId): Focus {
     tones: has('Tones / pitch') || has('Pitch accent'),
     kanji: has('Kanji'),
     reading: has('Reading'),
+    grammar: has('Grammar'),
     reasons: [],
   };
   if (f.listen) f.reasons.push('more listening');
@@ -33,5 +35,6 @@ export function focus(lang: LangId): Focus {
   if (f.tones) f.reasons.push(lang === 'ig' ? 'a tone ear round' : 'pitch and melody');
   if (f.kanji) f.reasons.push('kanji readings');
   if (f.reading) f.reasons.push('reading');
+  if (f.grammar) f.reasons.push('the latest grammar pattern again');
   return f;
 }

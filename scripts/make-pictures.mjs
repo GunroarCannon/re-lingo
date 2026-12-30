@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { MAP } from './picmap.mjs';
+import { CUSTOM, MAP } from './picmap.mjs';
 
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -18,11 +18,12 @@ const INK = '#2a1660';
 // Fills for icons whose colour is the point (colour words, hearts, sun, stars).
 const FILL = {
   '⚪': '#ffffff', '⚫': '#262033', '🔴': '#e53950', '🟡': '#ffd23f', '🟢': '#35b46a', '🔵': '#2f86e8',
-  '❤': '#ff4f6d', '💕': '#ff7aa2', '💛': '#ffd23f', '☀': '#ffc93c', '🌞': '#ffc93c', '⭐': '#ffd23f', '🌟': '#ffd23f', '🤩': '#ffd23f', '🍊': '#ff9f2e', '🍌': '#ffe14d', '🍅': '#ff5a4d', '🔥': '#ff8a3d', '🌶': '#ff4f3d', '💧': '#6cc8ff', '🍯': '#ffb52e',
+  '❤': '#ff4f6d', '💕': '#ff7aa2', '💛': '#ffd23f', '☀': '#ffc93c', '🌞': '#ffc93c', '⭐': '#ffd23f', '🌟': '#ffd23f', '🤩': '#ffd23f', '🍊': '#ff9f2e', '🍌': '#ffe14d', '🔥': '#ff8a3d', '🌶': '#ff4f3d', '💧': '#6cc8ff', '🍯': '#ffb52e',
 };
 
 const esc = (s) => String(s).replace(/"/g, '&quot;');
 async function iconNode(name) {
+  if (name.startsWith('custom:')) return CUSTOM[name.slice(7)];
   const mod = await import(path.join(iconDir, name + '.mjs'));
   if (!mod.__iconData) {
     const re = fs.readFileSync(path.join(iconDir, name + '.mjs'), 'utf8').match(/from '\.\/([\w-]+)\.mjs'/);
@@ -31,7 +32,13 @@ async function iconNode(name) {
   }
   return mod.__iconData.node;
 }
-const nodeToSvg = (node, attrs = '') => node.map(([tag, a]) => `<${tag} ${Object.entries(a).filter(([k]) => k !== 'key').map(([k, v]) => `${k}="${esc(v)}"`).join(' ')} ${attrs}/>`).join('');
+const nodeToSvg = (node, attrs = '') =>
+  node
+    .map(([tag, a]) => {
+      const at = Object.entries(a).filter(([k]) => k !== 'key' && k !== '_text').map(([k, v]) => `${k}="${esc(v)}"`).join(' ');
+      return a._text != null ? `<${tag} ${at} ${attrs}>${a._text}</${tag}>` : `<${tag} ${at} ${attrs}/>`;
+    })
+    .join('');
 
 async function objectSvg(icon, group, fill) {
   const node = await iconNode(icon);
@@ -116,7 +123,7 @@ for (const e of used) {
   } else {
     const [icon, group] = v.split('|');
     const fill = FILL[norm(e)];
-    file = fill ? `${icon}-${fill.slice(1)}` : `${icon}-${group}`;
+    file = (fill ? `${icon}-${fill.slice(1)}` : `${icon}-${group}`).replace('custom:', 'c-');
     if (!made.has(file)) fs.writeFileSync(path.join(out, file + '.svg'), await objectSvg(icon, group, fill));
   }
   made.add(file);

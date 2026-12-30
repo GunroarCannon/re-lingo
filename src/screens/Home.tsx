@@ -198,6 +198,15 @@ export function Home({ go }: { go: (screen: string) => void }) {
           <small className="hint">
             {unitDone} / {unitKeys.length} items met · {knownCount(lang)} items known well
           </small>
+          {unitDone >= unitKeys.length && (
+            <small className="hint">
+              {unit.dialogue && !prog.doneDialogues.includes(unit.dialogue)
+                ? 'All items met. Finish this unit’s chat to move on.'
+                : unit.story && !prog.doneStories.includes(unit.story) && !(unit.reading && prog.doneReadings.includes(unit.reading))
+                  ? `All items met. Finish this unit’s ${lang === 'ja' ? 'reading' : 'story'} to move on.`
+                  : ''}
+            </small>
+          )}
         </Card>
       )}
 
