@@ -6,7 +6,7 @@ import { lineOpts } from '../lib/packs';
 import { sfx } from '../lib/sfx';
 import { useSettings } from '../lib/store';
 import { Btn, IconBtn, Ruby, shuffle, SpeakBtn, Sprite, TText } from './ui';
-import { Check, Pause, Repeat } from './Icon';
+import { Check, Ear, Eye, Volume2, VolumeX } from './Icon';
 import { Mascot } from './Mascot';
 
 const ANIMS = [
@@ -22,10 +22,14 @@ export function StoryPlayer({ lang, story, onDone }: { lang: LangId; story: Stor
   const [auto, setAuto] = useState(true);
   const [quiz, setQuiz] = useState(false);
   const [gloss, setGloss] = useState<string | null>(null);
+  // Igbo is learned by ear: hear each page with only the picture, then see the words.
+  const [listenFirst, setListenFirst] = useState(lang === 'ig');
+  const [shown, setShown] = useState(false);
   const p = story.pages[page];
 
   useEffect(() => {
     setGloss(null);
+    setShown(false);
     if (!quiz && auto) {
       const t = window.setTimeout(() => say(lineOpts(lang, p.text, p.reading)), 500);
       return () => {
@@ -45,8 +49,11 @@ export function StoryPlayer({ lang, story, onDone }: { lang: LangId; story: Stor
           <Ruby lang={lang} text={story.title} />
         </b>
         <span className="hint">{story.titleEn}</span>
-        <IconBtn label={auto ? 'Auto-play on' : 'Auto-play off'} active={auto} onClick={() => setAuto(!auto)}>
-          {auto ? <Repeat size={18} /> : <Pause size={18} />}
+        <button className={`chip small ${listenFirst ? 'on' : ''}`} aria-pressed={listenFirst} onClick={() => setListenFirst(!listenFirst)}>
+          <Ear size={14} /> Listen first
+        </button>
+        <IconBtn label={auto ? 'Read aloud: on' : 'Read aloud: off'} active={auto} onClick={() => setAuto(!auto)}>
+          {auto ? <Volume2 size={18} /> : <VolumeX size={18} />}
         </IconBtn>
       </div>
       <div className="dots">
@@ -74,9 +81,18 @@ export function StoryPlayer({ lang, story, onDone }: { lang: LangId; story: Stor
         </motion.div>
       </AnimatePresence>
       <div className="story-text">
-        <TText lang={lang} text={p.text} romaji={p.romaji} meaning={p.meaning} size="md" center />
+        {listenFirst && !shown ? (
+          <div className="listen-first">
+            <div className="hint">Listen and look at the picture. What is happening? Play it again as often as you like.</div>
+            <Btn kind="soft" onClick={() => setShown(true)}>
+              <Eye size={18} /> Show the words
+            </Btn>
+          </div>
+        ) : (
+          <TText lang={lang} text={p.text} romaji={p.romaji} meaning={p.meaning} size="md" center />
+        )}
         <SpeakBtn opts={lineOpts(lang, p.text, p.reading)} />
-        {p.gloss && p.gloss.length > 0 && (
+        {(!listenFirst || shown) && p.gloss && p.gloss.length > 0 && (
           <div className="gloss">
             {p.gloss.map((g) => (
               <button key={g.w} className={`gloss-w ${gloss === g.w ? 'on' : ''}`} onClick={() => (setGloss(gloss === g.w ? null : g.w), say(lineOpts(lang, g.w)))}>

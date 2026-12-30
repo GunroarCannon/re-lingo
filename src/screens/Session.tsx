@@ -14,6 +14,7 @@ import { sfx } from '../lib/sfx';
 import { addCard, dueKeys } from '../lib/srs';
 import { getState, liveStreak, logStudy, setState, today, useStore } from '../lib/store';
 import { AkwaGame } from './Practice';
+import { dailyListenTask, ListenTaskView } from './Listen';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRight, BookOpen, Check, CheckCircle2, Flame, Headphones, Home, Layers, MessageCircle, MoodFace, Pause, Play, Repeat, RotateCcw, Sparkles, Target, Timer, Trophy, Volume2, X } from '../components/Icon';
 import { lastDone, markDone, syncUnit } from '../lib/progress';
@@ -22,8 +23,8 @@ type StepId = 'review' | 'learn' | 'shadow' | 'chat' | 'story' | 'recap' | 'chec
 const STEPS: { id: StepId; label: string; icon: LucideIcon; share: number; why: string }[] = [
   { id: 'review', label: 'Warm-up review', icon: Repeat, share: 0.2, why: 'Pulling words back from memory, right before you would forget them, is what makes them stick.' },
   { id: 'learn', label: 'New words', icon: Sparkles, share: 0.22, why: 'A few new items at a time, each heard, said aloud and tested straight away.' },
-  { id: 'shadow', label: 'Listen & shadow', icon: Headphones, share: 0.18, why: 'Listen first, then speak along with the voice. Copy the melody before the words.' },
-  { id: 'chat', label: 'Chat', icon: MessageCircle, share: 0.22, why: 'Use what you know in a real exchange. Say your reply out loud.' },
+  { id: 'shadow', label: 'Listen & shadow', icon: Headphones, share: 0.2, why: 'Listen first, then speak along with the voice. Copy the melody before the words.' },
+  { id: 'chat', label: 'Chat', icon: MessageCircle, share: 0.2, why: 'Use what you know in a real exchange. Say your reply out loud.' },
   { id: 'story', label: 'Story time', icon: BookOpen, share: 0.13, why: 'Lots of easy, understandable input: the engine of fluency.' },
   { id: 'recap', label: 'Quick recap', icon: Layers, share: 0.05, why: 'Today’s new words once more after a break. Remembering after a gap is what makes them last.' },
   { id: 'checkin', label: 'Check-in', icon: CheckCircle2, share: 0.05, why: 'Notice how it went, so the next session can aim at what felt hard.' },
@@ -317,7 +318,10 @@ function ReviewStep({ lang, onStats, onDone }: StepProps) {
       const extra = intro.slice(-12).filter((k) => !keys.includes(k));
       keys = [...keys, ...extra.sort(() => Math.random() - 0.5).slice(0, 6 - keys.length)];
     }
-    return keys.map((k) => idx.items.get(k)!).filter(Boolean);
+    return keys
+      .map((k) => idx.items.get(k)!)
+      .filter(Boolean)
+      .filter((it) => !(it.kind === 'p' && it.data.tags.includes('listening')));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang]);
   const [q, setQ] = useState<Item[]>(queue);
@@ -727,7 +731,20 @@ function ShadowStep({ lang, onStats, onDone }: StepProps) {
   const [li, setLi] = useState(0);
   const [ph, setPh] = useState(0);
   const [looping, setLooping] = useState(false);
+  // Igbo: one real recording a day first, heard for the gist, then the words, then shadowed.
+  const [lab, setLab] = useState(() => (lang === 'ig' ? dailyListenTask(indexPack('ig').pack.units[Math.min(getState().progress.ig.unit, indexPack('ig').pack.units.length - 1)]?.level ?? 1) : undefined));
   useEffect(() => () => cancelSequences(), []);
+  if (lab)
+    return (
+      <ListenTaskView
+        task={lab}
+        embedded
+        onBack={() => {
+          onStats({ xp: 20 });
+          setLab(undefined);
+        }}
+      />
+    );
   if (tones)
     return (
       <div className="shadow">

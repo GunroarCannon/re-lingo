@@ -2240,3 +2240,22 @@ svg.lucide {
 .kana-group-head {
   align-items: center;
 }
+
+/* Listen first (stories) and the daily native clip in a session */
+.listen-first {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  padding: 8px 0;
+}
+.listen-embedded {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.listen-embedded h3 {
+  margin: 0;
+  text-align: center;
+}

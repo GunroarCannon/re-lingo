@@ -159,6 +159,7 @@ export function TText({
   literal,
   size = 'md',
   forceMeaning,
+  tapMeaning,
   center,
 }: {
   lang: LangId;
@@ -168,12 +169,14 @@ export function TText({
   literal?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   forceMeaning?: boolean;
+  /** Hide the English behind a tap, so the learner listens or reads first. */
+  tapMeaning?: boolean;
   center?: boolean;
 }) {
   const st = useSettings();
   const [reveal, setReveal] = useState(false);
   useEffect(() => setReveal(false), [text]);
-  const hideMeaning = !forceMeaning && st.hintMode === 'target' && !reveal;
+  const hideMeaning = !forceMeaning && (st.hintMode === 'target' || tapMeaning) && !reveal;
   return (
     <div className={`ttext ttext-${size} ${center ? 'center' : ''}`}>
       <div className={`tt-main lang-${lang}`} lang={lang}>

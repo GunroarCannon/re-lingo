@@ -148,7 +148,7 @@ export function ChatPlayer({
             {l.who === 'npc' && <Sprite emoji={dialogue.npc.emoji} size={42} />}
             <div className={`bubble ${l.who}`}>
               {l.who === 'npc' && <div className="bubble-name">{dialogue.npc.name}</div>}
-              <TText lang={lang} text={l.node.text} romaji={l.node.romaji} meaning={l.node.meaning} size="sm" />
+              <TText lang={lang} text={l.node.text} romaji={l.node.romaji} meaning={l.node.meaning} size="sm" tapMeaning={lang === 'ig' && l.who === 'npc'} />
               <SpeakBtn opts={lineOpts(lang, l.node.text, l.node.reading)} size="sm" slowToo />
             </div>
             {l.who === 'you' && <Mascot mood="happy" size={40} />}
@@ -180,18 +180,22 @@ export function ChatPlayer({
         )}
         {node.speaker === 'you' && node.choices && said === null && (!sf || spoke) && (
           <motion.div key={'c' + nodeId} className="chat-choices" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}>
-            <div className="q-instr">{st.hintMode === 'target' ? (lang === 'ig' ? 'Zaa' : 'こたえて') : 'Your reply:'}</div>
+            <div className="q-instr">{st.hintMode === 'target' ? (lang === 'ig' ? 'Zaa' : 'こたえて') : 'You want to say:'}</div>
+            <div className="intent">
+              <Lightbulb size={16} /> {node.choices.find((c) => c.correct)?.meaning ?? node.meaning}
+            </div>
             {node.choices.map((c, i) => (
               <motion.div key={i} className={`choice ${wrong?.i === i ? 'wrong' : ''}`} animate={wrong?.i === i ? { x: [0, -8, 8, -5, 5, 0] } : {}}>
                 <button className="choice-main" onClick={() => pick(i)}>
-                  <TText lang={lang} text={c.text} romaji={c.romaji} meaning={c.meaning} size="sm" />
+                  {/* No English on the options: match the Igbo or Japanese to what you want to say. */}
+                  <TText lang={lang} text={c.text} romaji={c.romaji} size="sm" />
                 </button>
                 <SpeakBtn opts={lineOpts(lang, c.text, c.reading)} size="sm" slowToo={false} />
               </motion.div>
             ))}
             {wrong && (
               <motion.div className="feedback bad" initial={{ scale: 0.8 }} animate={{ scale: 1 }}>
-                <Mascot mood="think" size={40} /> {wrong.fb ?? 'Not quite. Try another one.'}
+                <Mascot mood="think" size={40} /> <span>{node.choices[wrong.i]?.meaning && <><b>That means “{node.choices[wrong.i].meaning}”.</b> </>}{wrong.fb ?? 'Try another one.'}</span>
               </motion.div>
             )}
           </motion.div>

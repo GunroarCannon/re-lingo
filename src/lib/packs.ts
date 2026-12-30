@@ -73,7 +73,8 @@ export function indexPack(lang: LangId): PackIndex {
     for (const c of u.kana ?? []) if (kanaByChar.has(c)) keys.push(itemKey(lang, 'k', c));
     for (const id of u.words) if (words.has(id)) keys.push(itemKey(lang, 'w', id));
     for (const c of u.kanji ?? []) if (kanji.has(c)) keys.push(itemKey(lang, 'j', c));
-    for (const id of u.phrases) if (phrases.has(id)) keys.push(itemKey(lang, 'p', id));
+    // Long listening clips (a counted list, a whole conversation) are for the ear, not flashcards.
+    for (const id of u.phrases) if (phrases.has(id) && !phrases.get(id)!.tags.includes('listening')) keys.push(itemKey(lang, 'p', id));
     unitItems.set(u.id, keys);
   }
 

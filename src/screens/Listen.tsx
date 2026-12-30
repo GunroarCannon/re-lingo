@@ -13,6 +13,32 @@ import { getState, logStudy } from '../lib/store';
 
 // ---------- Igbo listening lab ----------
 
+const LDKEY = 'relingo.listenDone';
+const LAKEY = 'relingo.listenAt';
+function markListened(audio: string) {
+  try {
+    const d = JSON.parse(localStorage.getItem(LDKEY) ?? '[]') as string[];
+    if (!d.includes(audio)) localStorage.setItem(LDKEY, JSON.stringify([...d, audio]));
+    const at = JSON.parse(localStorage.getItem(LAKEY) ?? '{}') as Record<string, number>;
+    localStorage.setItem(LAKEY, JSON.stringify({ ...at, [audio]: Date.now() }));
+  } catch {
+    /* ignore */
+  }
+}
+/** Today's native listening task for a session: new ones at your level first, then the least recently heard. */
+export function dailyListenTask(level: number): ListenTask | undefined {
+  try {
+    const done = JSON.parse(localStorage.getItem(LDKEY) ?? '[]') as string[];
+    const at = JSON.parse(localStorage.getItem(LAKEY) ?? '{}') as Record<string, number>;
+    const pool = igListening.filter((t) => t.level <= level + 1);
+    const fresh = pool.filter((t) => !done.includes(t.audio)).sort((a, b) => a.level - b.level);
+    if (fresh.length) return fresh[0];
+    return [...pool].sort((a, b) => (at[a.audio] ?? 0) - (at[b.audio] ?? 0))[0];
+  } catch {
+    return igListening[0];
+  }
+}
+
 export function ListeningLab({ onBack }: { onBack: () => void }) {
   const [open, setOpen] = useState<ListenTask | null>(null);
   const done = useMemo(() => JSON.parse(localStorage.getItem('relingo.listenDone') ?? '[]') as string[], [open]);
@@ -37,7 +63,7 @@ export function ListeningLab({ onBack }: { onBack: () => void }) {
   );
 }
 
-function ListenTaskView({ task, onBack }: { task: ListenTask; onBack: () => void }) {
+export function ListenTaskView({ task, onBack, embedded }: { task: ListenTask; onBack: () => void; embedded?: boolean }) {
   const clip = PACKS.ig.audio[task.audio];
   const [stage, setStage] = useState<0 | 1 | 2>(0);
   const [gist, setGist] = useState<number | null>(null);
@@ -52,8 +78,8 @@ function ListenTaskView({ task, onBack }: { task: ListenTask; onBack: () => void
   useEffect(() => () => stopAll(), []);
   const right = chips.filter((c) => c.in === tapped.includes(c.w)).length;
   return (
-    <div className="screen">
-      <Header title={task.title} onBack={onBack} />
+    <div className={embedded ? 'listen-embedded' : 'screen'}>
+      {embedded ? <h3>{task.title}</h3> : <Header title={task.title} onBack={onBack} />}
       <div className="dots">
         {[0, 1, 2].map((i) => (
           <span key={i} className={i === stage ? 'on' : i < stage ? 'done' : ''} />
@@ -137,8 +163,7 @@ function ListenTaskView({ task, onBack }: { task: ListenTask; onBack: () => void
             big
             kind="good"
             onClick={() => {
-              const d = JSON.parse(localStorage.getItem('relingo.listenDone') ?? '[]') as string[];
-              if (!d.includes(task.audio)) localStorage.setItem('relingo.listenDone', JSON.stringify([...d, task.audio]));
+              markListened(task.audio);
               onBack();
             }}
           >

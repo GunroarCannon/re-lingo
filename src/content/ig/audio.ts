@@ -41,10 +41,10 @@ export const igAudio: Record<string, AudioClip> = {
   'num-10': seg('03_script_numbers', 10.99, 11.46, 'iri'),
   // Tone: akwa
   'tone-akwa-all': whole('06_tonal_akwa', 'Akwa ×3, akwà ×3, àkwà ×3, ákwá ×3'),
-  'tone-akwa-cloth': seg('06_tonal_akwa', 4.54, 7.64, 'akwà (cloth), three times'),
+  'tone-akwa-cloth': seg('06_tonal_akwa', 4.54, 7.64, 'ákwà (cloth), three times'),
   'tone-akwa-bed': seg('06_tonal_akwa', 7.86, 11.27, 'àkwà (bed), three times'),
   'tone-akwa-cry': seg('06_tonal_akwa', 11.72, 15.1, 'ákwá (crying), three times'),
-  'tone-akwa-cloth-1': seg('06_tonal_akwa', 4.54, 5.34, 'akwà (cloth)'),
+  'tone-akwa-cloth-1': seg('06_tonal_akwa', 4.54, 5.34, 'ákwà (cloth)'),
   'tone-akwa-bed-1': seg('06_tonal_akwa', 7.86, 8.79, 'àkwà (bed)'),
   'tone-akwa-cry-1': seg('06_tonal_akwa', 11.72, 12.74, 'ákwá (crying)'),
   // Tone/vowel: oke

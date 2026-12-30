@@ -155,7 +155,7 @@ export const igGrammar: GrammarPoint[] = [
     id: 'ig-g-nwere',
     title: 'nwere — "have"',
     level: 3,
-    pattern: 'Enwere m … / Ọ nwere … · not: Enweghị m …',
+    pattern: 'Enwere m … / O nwere … · not: Enweghị m …',
     explanation:
       'Nwere means have. With "I" it is usually Enwere m (I have) and Enweghị m (I don\'t have). With other people, the pronoun comes first.',
     examples: [
