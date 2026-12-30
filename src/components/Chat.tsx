@@ -39,6 +39,9 @@ export function ChatPlayer({
   const [spoke, setSpoke] = useState(false); // speak-first: learner has tried before seeing options
   const [listening, setListening] = useState(false);
   const node = dialogue.nodes[nodeId];
+  const reactTimer = useRef<number | undefined>(undefined);
+  const missed = useRef(new Set<string>()); // nodes where a wrong reply was picked, so no first-try point
+  useEffect(() => () => window.clearTimeout(reactTimer.current), []);
   useEffect(() => setSpoke(false), [nodeId]);
 
   useEffect(() => {
@@ -72,23 +75,27 @@ export function ChatPlayer({
   const finished = (node.speaker === 'npc' && (node.end || !node.next) && log.length > 0 && !typing) || (node.speaker === 'you' && node.end && !node.choices);
 
   const pick = (i: number) => {
+    if (reactTimer.current) return; // a wrong reply's reaction is about to play
     const c = node.choices![i];
     if (c.correct) {
-      setScore((s) => ({ right: s.right + (wrong ? 0 : 1), tries: s.tries + 1 }));
+      setScore((s) => ({ right: s.right + (missed.current.has(nodeId) ? 0 : 1), tries: s.tries + 1 }));
       sfx.good();
       setWrong(null);
       setSaid(i);
       setHeard(null);
     } else {
       sfx.bad();
+      missed.current.add(nodeId);
       setWrong({ i, fb: c.feedback });
       // Some wrong replies have their own reaction written into the chat: play it, then come back.
       const correct = node.choices!.find((x) => x.correct);
       const react = dialogue.nodes[c.next];
       if (react && react.speaker === 'npc' && c.next !== correct?.next) {
-        window.setTimeout(() => {
+        reactTimer.current = window.setTimeout(() => {
+          reactTimer.current = undefined;
           setLog((l) => [...l, { who: 'you', node: c }]);
           setWrong(null);
+          setSaid(null);
           setNodeId(c.next);
         }, 1400);
       }

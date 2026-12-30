@@ -9,7 +9,7 @@ import { sfx } from '../lib/sfx';
 import { getState, useSettings } from '../lib/store';
 import { strength } from '../lib/srs';
 import { canRecord, startRecording, type Recorder } from '../lib/recorder';
-import { playBlob } from '../lib/audio';
+import { cancelSequences, playBlob, playSequence, wait } from '../lib/audio';
 
 // ---------- Sprite ----------
 
@@ -267,6 +267,7 @@ export function RecordCompare({ model, onTake, compact, noModel }: { model: SayO
   const [err, setErr] = useState('');
   const raf = useRef(0);
   const recRef = useRef<Recorder | null>(null);
+  const played = useRef(false);
   const busy = useRef(false);
   // Always release the microphone when this card goes away.
   useEffect(
@@ -274,6 +275,7 @@ export function RecordCompare({ model, onTake, compact, noModel }: { model: SayO
       cancelAnimationFrame(raf.current);
       recRef.current?.stop();
       recRef.current = null;
+      if (played.current) cancelSequences(); // don't let "model, then me" run on into the next card
     },
     [],
   );
@@ -294,8 +296,9 @@ export function RecordCompare({ model, onTake, compact, noModel }: { model: SayO
         raf.current = requestAnimationFrame(loop);
       };
       loop();
-    } catch {
-      setErr('Microphone blocked. Allow it in the browser to record yourself.');
+    } catch (e) {
+      const name = (e as { name?: string })?.name;
+      setErr(name === 'NotFoundError' || name === 'OverconstrainedError' ? 'No microphone found. Say it out loud anyway.' : 'The microphone is blocked. Allow it in the browser to record yourself.');
     } finally {
       busy.current = false;
     }
@@ -310,11 +313,8 @@ export function RecordCompare({ model, onTake, compact, noModel }: { model: SayO
     setLvl(0);
     setBlob(b);
     onTake?.(b);
-    if (!noModel) {
-      await say(model);
-      await new Promise((r) => setTimeout(r, 250));
-    }
-    await playBlob(b);
+    played.current = true;
+    await playSequence([...(noModel ? [] : [() => say(model), () => wait(250)]), () => playBlob(b)]);
   };
   return (
     <div className={`recordbox ${compact ? 'compact' : ''}`}>
@@ -341,11 +341,7 @@ export function RecordCompare({ model, onTake, compact, noModel }: { model: SayO
           </Btn>
           {!noModel && <Btn
             kind="soft"
-            onClick={async () => {
-              await say(model);
-              await new Promise((r) => setTimeout(r, 200));
-              await playBlob(blob);
-            }}
+            onClick={() => ((played.current = true), playSequence([() => say(model), () => wait(200), () => playBlob(blob)]))}
           >
             <Repeat size={16} /> Model then me
           </Btn>}

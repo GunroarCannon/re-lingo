@@ -28,6 +28,26 @@ export function unlockAudio() {
   }
 }
 
+// ---------- Cancellable sequences ----------
+// stopAll() ends the current sound, but an await chain (model, then me, then...) would carry on.
+// Sequences check a shared counter between steps so leaving a card or step ends the whole chain.
+let seqId = 0;
+/** Stop all sound and end any running sequence. Call when leaving a card or a step. */
+export function cancelSequences() {
+  seqId++;
+  stopAll();
+}
+/** Run steps one after another; stops as soon as another sequence starts or cancelSequences() runs. */
+export async function playSequence(steps: (() => Promise<unknown>)[]): Promise<boolean> {
+  const me = ++seqId;
+  for (const step of steps) {
+    if (seqId !== me) return false;
+    await step();
+  }
+  return seqId === me;
+}
+export const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
 export function stopAll() {
   const p = pending;
   pending = null;
@@ -45,7 +65,7 @@ function playUrl(url: string, rate: number, start?: number, end?: number): Promi
     const done = () => {
       if (pending === done) pending = null;
       window.clearTimeout(stopTimer);
-      a.onended = a.onerror = a.onloadedmetadata = null;
+      a.onended = a.onerror = a.onloadedmetadata = a.onplaying = null;
       a.pause();
       resolve();
     };
@@ -63,8 +83,14 @@ function playUrl(url: string, rate: number, start?: number, end?: number): Promi
           /* not seekable yet */
         }
       }
+      // Time a segment from when sound really starts, so short clips aren't cut off while decoding.
+      if (end != null)
+        a.onplaying = () => {
+          a.onplaying = null;
+          window.clearTimeout(stopTimer);
+          stopTimer = window.setTimeout(done, ((end - (start ?? 0)) / rate) * 1000 + 120);
+        };
       a.play().catch(done);
-      if (end != null) stopTimer = window.setTimeout(done, ((end - (start ?? 0)) / rate) * 1000 + 120);
     };
     if (a.readyState >= 1) begin();
     else a.onloadedmetadata = begin;
@@ -96,18 +122,27 @@ export const onVoices = (f: () => void) => {
 };
 function loadVoices() {
   if (!('speechSynthesis' in window)) return;
-  voices = speechSynthesis.getVoices();
+  const next = speechSynthesis.getVoices();
+  // Only tell listeners when the list really changed (they re-render on it).
+  if (next.length === voices.length && next.every((v, i) => v === voices[i])) return;
+  voices = next;
   voiceSubs.forEach((f) => f());
 }
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   loadVoices();
   speechSynthesis.onvoiceschanged = loadVoices;
+  // Safari often never fires voiceschanged, so look again a few times at startup.
+  let tries = 0;
+  const poll = () => {
+    loadVoices();
+    if (!voices.length && tries++ < 10) window.setTimeout(poll, 400);
+  };
+  window.setTimeout(poll, 300);
 }
 
 const PREFERRED_JA = ['Kyoko', 'O-ren', 'Haruka', 'Ayumi', 'Ichiro', 'Sayaka', 'Nanami', 'Google 日本語', 'Keita', 'Otoya', 'Hattori'];
 
 export function pickVoice(lang: string): SpeechSynthesisVoice | undefined {
-  if (!voices.length) loadVoices();
   const base = lang.slice(0, 2).toLowerCase();
   const matches = voices.filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith(base));
   const offline = typeof navigator !== 'undefined' && !navigator.onLine;

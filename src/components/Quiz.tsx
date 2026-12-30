@@ -36,13 +36,16 @@ export function pickMode(lang: LangId, it: Item, stage: number): QuizMode {
   const audible = src !== 'none';
   const real = src === 'native' || src === 'bank';
   const f = focus(lang);
-  if (it.kind === 'k') return audible && Math.random() < 0.5 ? 'kanaSound' : 'kana';
+  // っ, ッ and ー have no sound of their own, so they are never asked by sound.
+  if (it.kind === 'k') return audible && !/[っッー]/.test(it.data.char) && Math.random() < 0.5 ? 'kanaSound' : 'kana';
   if (it.kind === 'j') return f.kanji || stage % 2 ? 'kanjiReading' : 'kanjiMeaning';
   // weights: [listen, speak, recall, read]
   let w: number[];
   if (!audible) w = [0, 0.45, 0.3, 0.25];
-  else if (lang === 'ig') w = real ? [0.45, 0.35, 0.12, 0.08] : [0.15, 0.45, 0.25, 0.15];
-  else w = [0.25, 0.4, 0.2, 0.15];
+  // Igbo is for the ear: real recordings get mostly listening. The robot voice has no tones, so it is rarely a listening test.
+  else if (lang === 'ig') w = real ? [0.5, 0.3, 0.12, 0.08] : [0.05, 0.45, 0.3, 0.2];
+  // Japanese is for reading and speaking.
+  else w = [0.2, 0.3, 0.2, 0.3];
   if (f.listen && audible) w[0] += 0.2;
   if (f.speak) w[1] += 0.25;
   if (f.reading) w[3] += 0.15;
@@ -72,6 +75,18 @@ interface Opt {
   item?: Item;
 }
 
+const soundKey = (it: Item) =>
+  itemSpeech(it)
+    .replace(/[〜~ー\s。、.,!?！？]/g, '')
+    .replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60))
+    .toLowerCase();
+
+/** The example word a kanji-reading question uses: chosen once per question, so it never changes mid-question. */
+function kanjiExample(item: Item) {
+  if (item.kind !== 'j' || !item.data.examples.length) return undefined;
+  return item.data.examples[(getState().cards[item.key]?.seen ?? 0) % item.data.examples.length];
+}
+
 function distractors(lang: LangId, it: Item, n: number): Item[] {
   const idx = indexPack(lang);
   const mine = toks(itemMeaning(it));
@@ -82,6 +97,8 @@ function distractors(lang: LangId, it: Item, n: number): Item[] {
       o.key !== it.key &&
       stripRuby(itemText(o)) !== stripRuby(itemText(it)) &&
       itemMeaning(o) !== itemMeaning(it) &&
+      // same sound (さん "Mr" and さん "three") would make a listening question ambiguous
+      soundKey(o) !== soundKey(it) &&
       ![...toks(itemMeaning(o))].some((t) => mine.has(t)),
   );
   // Prefer items the learner has seen and items with a shared tag.
@@ -104,7 +121,25 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
   const st = useSettings();
   const [picked, setPicked] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const ex = useMemo(() => (mode === 'kanjiReading' ? kanjiExample(item) : undefined), [item.key, mode]); // eslint-disable-line react-hooks/exhaustive-deps
   const opts = useMemo<Opt[]>(() => {
+    if (mode === 'kanjiReading' && ex) {
+      // Readings of other kanji's example words, never the same reading as the answer and never twice.
+      const seenLabels = new Set([ex.reading]);
+      const wrong: Opt[] = [];
+      for (const d of distractors(lang, item, 12)) {
+        if (d.kind !== 'j') continue;
+        for (const e of shuffle(d.data.examples)) {
+          if (!seenLabels.has(e.reading) && e.word !== ex.word) {
+            seenLabels.add(e.reading);
+            wrong.push({ label: e.reading, correct: false, item: d });
+            break;
+          }
+        }
+        if (wrong.length >= 3) break;
+      }
+      return shuffle([{ label: ex.reading, correct: true, item }, ...wrong]);
+    }
     const ds = distractors(lang, item, 3);
     const build = (o: Item, correct: boolean): Opt => {
       switch (mode) {
@@ -119,10 +154,6 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
           return { label: o.kind === 'k' ? o.data.char : '', correct, item: o };
         case 'kanjiMeaning':
           return { label: itemMeaning(o), correct, item: o };
-        case 'kanjiReading': {
-          const n = o === item ? (getState().cards[item.key]?.seen ?? 0) : 0;
-          return { label: o.kind === 'j' ? (o.data.examples[n % Math.max(1, o.data.examples.length)]?.reading ?? '') : '', correct, item: o };
-        }
         default:
           return { label: itemMeaning(o), correct, item: o };
       }
@@ -131,7 +162,7 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.key, mode]);
 
-  const so = sayOpts(lang, item);
+  const so = mode === 'kanjiReading' && ex ? { lang, text: ex.word, speech: ex.reading } : sayOpts(lang, item);
   const answered = picked !== null || revealed;
 
   const choose = (i: number) => {
@@ -199,7 +230,6 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
           </div>
         );
       case 'kanjiReading': {
-        const ex = item.kind === 'j' ? item.data.examples[(getState().cards[item.key]?.seen ?? 0) % Math.max(1, item.data.examples.length)] : undefined;
         return (
           <div className="q-prompt">
             <div className="q-instr">How is this word read?</div>

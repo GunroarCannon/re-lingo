@@ -7,7 +7,7 @@ import { Mascot, type Mood } from '../components/Mascot';
 import { LearnCard, pickMode, QuizCard, sayOpts, romajiOf, type QuizMode } from '../components/Quiz';
 import { ReadingPlayer, StoryPlayer } from '../components/Story';
 import { Bar, Btn, IconBtn, Pop, RecordCompare, SpeakBtn, TimerRing, TText } from '../components/ui';
-import { say, soundSource, stopAll } from '../lib/audio';
+import { cancelSequences, playSequence, say, soundSource, stopAll, wait } from '../lib/audio';
 import { focus } from '../lib/focus';
 import { indexPack, itemAudio, itemMeaning, itemText, type Item } from '../lib/packs';
 import { sfx } from '../lib/sfx';
@@ -137,7 +137,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
     setStepStart(elapsed);
   };
   const next = () => {
-    stopAll();
+    cancelSequences();
     sfx.whoosh();
     goTo(stepIdx + 1);
   };
@@ -529,6 +529,7 @@ function ShadowStep({ lang, onStats, onDone }: StepProps) {
   const [li, setLi] = useState(0);
   const [ph, setPh] = useState(0);
   const [looping, setLooping] = useState(false);
+  useEffect(() => () => cancelSequences(), []);
   if (tones)
     return (
       <div className="shadow">
@@ -544,10 +545,7 @@ function ShadowStep({ lang, onStats, onDone }: StepProps) {
   const loop3 = async () => {
     if (looping) return;
     setLooping(true);
-    for (let i = 0; i < 3; i++) {
-      await say(so);
-      await new Promise((r) => setTimeout(r, 1500));
-    }
+    await playSequence([() => say(so), () => wait(1500), () => say(so), () => wait(1500), () => say(so)]);
     setLooping(false);
   };
   return (
@@ -578,6 +576,8 @@ function ShadowStep({ lang, onStats, onDone }: StepProps) {
         <Btn
           big
           onClick={() => {
+            cancelSequences();
+            setLooping(false);
             if (ph < 3) setPh(ph + 1);
             else {
               onStats({ xp: 10 });
@@ -611,8 +611,11 @@ function pickDialogue(lang: LangId) {
   // all current ones done: replay the least recently done at or below your level
   const level = units[Math.min(prog.unit, units.length - 1)]?.level ?? 1;
   const ld = lastDone();
-  const pool = idx.pack.dialogues.filter((d) => d.level <= level).sort((a, b) => (ld[a.id] ?? 0) - (ld[b.id] ?? 0));
-  return { d: pool[0] ?? idx.pack.dialogues[0], replay: true };
+  const done = idx.pack.dialogues.filter((d) => prog.doneDialogues.includes(d.id) && d.level <= level).sort((a, b) => (ld[a.id] ?? 0) - (ld[b.id] ?? 0));
+  if (done.length) return { d: done[0], replay: true };
+  // Nothing done yet (unit 1 has no chat): the easiest new chat, with options shown, never as a "replay".
+  const fresh = [...idx.pack.dialogues].filter((d) => !prog.doneDialogues.includes(d.id)).sort((a, b) => a.level - b.level);
+  return { d: fresh[0] ?? idx.pack.dialogues[0], replay: false };
 }
 
 function ChatStep({ lang, onStats, onDone }: StepProps) {
@@ -625,7 +628,7 @@ function ChatStep({ lang, onStats, onDone }: StepProps) {
       <ChatPlayer
         lang={lang}
         dialogue={d}
-        speakFirst={replay || f.speak}
+        speakFirst={replay || (f.speak && getState().progress[lang].doneDialogues.length > 0)}
         onDone={(sc) => {
           onStats({ xp: 20 + sc.right * 5, correct: sc.right, total: sc.tries });
           markDone(d.id);

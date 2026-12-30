@@ -136,6 +136,10 @@ export function itemMeaning(it: Item): string {
 
 /** What to send to speech synthesis for this item. */
 export function itemSpeech(it: Item): string {
+  // Some engines read 〜 out loud ("kara"), so it never goes to speech.
+  return rawSpeech(it).replace(/[〜~]/g, '');
+}
+function rawSpeech(it: Item): string {
   switch (it.kind) {
     case 'w':
       return it.data.reading && it.data.reading.length && /[ぁ-んァ-ン]/.test(it.data.reading) ? it.data.reading : stripRuby(it.data.term);
