@@ -136,7 +136,7 @@ export function ChatPlayer({
           <Mic size={16} /> Speak first
         </button>
       </div>
-      <div className="chat-log">
+      <div className="chat-log" aria-live="polite">
         {log.map((l, i) => (
           <motion.div
             key={i}

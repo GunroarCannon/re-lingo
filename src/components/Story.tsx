@@ -45,7 +45,7 @@ export function StoryPlayer({ lang, story, onDone }: { lang: LangId; story: Stor
   return (
     <div className="story">
       <div className="story-top">
-        <b className={`lang-${lang}`}>
+        <b className={`lang-${lang}`} lang={lang}>
           <Ruby lang={lang} text={story.title} />
         </b>
         <span className="hint">{story.titleEn}</span>
@@ -96,7 +96,7 @@ export function StoryPlayer({ lang, story, onDone }: { lang: LangId; story: Stor
           <div className="gloss">
             {p.gloss.map((g) => (
               <button key={g.w} className={`gloss-w ${gloss === g.w ? 'on' : ''}`} onClick={() => (setGloss(gloss === g.w ? null : g.w), say(lineOpts(lang, g.w)))}>
-                <span className={`lang-${lang}`}>
+                <span className={`lang-${lang}`} lang={lang}>
                   <Ruby lang={lang} text={g.w} />
                 </span>
                 {gloss === g.w && <small>{g.m}</small>}
@@ -194,13 +194,13 @@ export function ReadingPlayer({ lang, reading, onDone }: { lang: LangId; reading
   return (
     <div className="reading">
       <div className="row between">
-        <b className={`lang-${lang}`}>
+        <b className={`lang-${lang}`} lang={lang}>
           <Ruby lang={lang} text={reading.title} />
         </b>
         <span className="pill">Level {reading.level}</span>
       </div>
       <div className="hint">Tap a sentence to hear it. Read it twice: once for the gist, once for detail.</div>
-      <div className={`reading-text lang-${lang}`}>
+      <div className={`reading-text lang-${lang}`} lang={lang}>
         {sentences.map((s, i) => (
           <motion.button key={i} className="sentence" whileTap={{ scale: 0.98 }} onClick={() => say(lineOpts(lang, s))}>
             <Ruby lang={lang} text={s} />

@@ -4,7 +4,7 @@ import type { LangId } from '../content/types';
 import { spriteUrl } from '../lib/assets';
 import { onVoices, say, soundSource, stopAll, type SayOpts, type SoundSource } from '../lib/audio';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Eye, Mic, Play, Repeat, Snail, Square, Volume2, VolumeX } from './Icon';
+import { ArrowLeft, Eye, Mic, Play, Repeat, Snail, Square, Volume2, VolumeX, X } from './Icon';
 import { sfx } from '../lib/sfx';
 import { getState, useSettings } from '../lib/store';
 import { strength } from '../lib/srs';
@@ -439,13 +439,28 @@ export function Pop({ children, k }: { children: ReactNode; k: string | number }
   );
 }
 
-export function Card({ children, className = '', onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
+export function Card({ children, className = '', onClick, label }: { children: ReactNode; className?: string; onClick?: () => void; label?: string }) {
+  const act = onClick ? () => (sfx.tap(), onClick()) : undefined;
   return (
     <motion.div
       className={`card ${className} ${onClick ? 'clickable' : ''}`}
       whileHover={onClick ? { y: -4, scale: 1.015 } : undefined}
       whileTap={onClick ? { scale: 0.97 } : undefined}
-      onClick={onClick ? () => (sfx.tap(), onClick()) : undefined}
+      onClick={act}
+      // Clickable cards work with the keyboard and screen readers too.
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={label}
+      onKeyDown={
+        act
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                act();
+              }
+            }
+          : undefined
+      }
     >
       {children}
     </motion.div>
@@ -465,7 +480,7 @@ export function Toast({ msg }: { msg: string | null }) {
   return (
     <AnimatePresence>
       {msg && (
-        <motion.div className="toast" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}>
+        <motion.div className="toast" role="status" aria-live="polite" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }}>
           {msg}
         </motion.div>
       )}
@@ -473,10 +488,24 @@ export function Toast({ msg }: { msg: string | null }) {
   );
 }
 
-export function Sheet({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+export function Sheet({ children, onClose, label = 'Details' }: { children: ReactNode; onClose: () => void; label?: string }) {
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    body.current?.focus();
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('keydown', key);
+      prev?.focus?.();
+    };
+  }, [onClose]);
   return createPortal(
     <div className="sheet" onClick={onClose}>
-      <motion.div className="sheet-body" initial={{ y: 300 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()}>
+      <motion.div ref={body} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="sheet-body" initial={{ y: 300 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()}>
+        <button className="sheet-close" aria-label="Close" onClick={onClose}>
+          <X size={20} />
+        </button>
         {children}
       </motion.div>
     </div>,

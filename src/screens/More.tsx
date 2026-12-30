@@ -148,7 +148,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
             <div className="hint">
               Hand the phone to {who || 'your speaker'}. Line {mode + 1} of {todo.length}.
             </div>
-            <div className={`record-text lang-${lang}`}>
+            <div className={`record-text lang-${lang}`} lang={lang}>
               <TText lang={lang} text={r.text} romaji={r.romaji} meaning={r.meaning} size="xl" center forceMeaning />
             </div>
             <motion.button

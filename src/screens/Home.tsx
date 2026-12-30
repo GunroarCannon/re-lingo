@@ -44,7 +44,7 @@ export function Onboarding() {
                   <Flag lang={l} size={44} />
                 </span>
                 <b>{PACKS[l].name}</b>
-                <span className={`lang-${l}`}>{PACKS[l].native}</span>
+                <span className={`lang-${l}`} lang={l}>{PACKS[l].native}</span>
                 <small>{l === 'ig' ? 'Ear-first: native recordings, tones, chats' : 'Kana → kanji → real reading, with voice'}</small>
               </motion.button>
             ))}
@@ -150,7 +150,7 @@ export function Home({ go }: { go: (screen: string) => void }) {
       <div className="hero">
         <Mascot mood={mood} size={130} />
         <div className="hero-text">
-          <div className={`hello lang-${lang}`}>
+          <div className={`hello lang-${lang}`} lang={lang}>
             {hello}
             {s.name ? `, ${s.name}` : ''}!
           </div>

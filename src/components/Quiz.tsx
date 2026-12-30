@@ -302,7 +302,7 @@ export function QuizCard({ lang, item, mode, onAnswer }: { lang: LangId; item: I
         })}
       </div>
       {picked !== null && (
-        <motion.div className="q-after" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div className="q-after" aria-live="polite" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           {!opts[picked].correct && (
             <div className="q-fix">
               <Mascot mood="think" size={48} />
@@ -353,7 +353,7 @@ export function LearnCard({ lang, item, onNext }: { lang: LangId; item: Item; on
           <div className="examples">
             {item.data.examples.map((e) => (
               <button key={e.word} className="example" onClick={() => say({ lang, text: e.reading })}>
-                <b className="lang-ja">{e.word}</b> <span>{e.reading}</span> <small>{e.meaning}</small>
+                <b className="lang-ja" lang="ja">{e.word}</b> <span>{e.reading}</span> <small>{e.meaning}</small>
               </button>
             ))}
           </div>

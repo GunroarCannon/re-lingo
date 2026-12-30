@@ -185,7 +185,7 @@ export function KanaScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (
                     whileTap={{ scale: 0.9 }}
                     onClick={() => setSel(k.char)}
                   >
-                    <span className="lang-ja">{k.char}</span>
+                    <span className="lang-ja" lang="ja">{k.char}</span>
                     <small>{k.romaji}</small>
                   </motion.button>
                 );
@@ -228,7 +228,7 @@ export function KanjiScreen({ onBack, onDrill }: { onBack: () => void; onDrill: 
       <div className="kanji-grid">
         {list.map((k) => (
           <motion.button key={k.char} className="kana-cell kanji" style={{ ['--m' as string]: strength(itemKey('ja', 'j', k.char)) }} whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={() => setSel(k.char)}>
-            <span className="lang-ja">{k.char}</span>
+            <span className="lang-ja" lang="ja">{k.char}</span>
             <small>{k.meanings[0]}</small>
           </motion.button>
         ))}
@@ -324,7 +324,7 @@ export function AkwaGame({ rounds, onDone }: { rounds?: number; onDone?: (right:
             }}
           >
             <Sprite emoji={a.emoji} size={48} />
-            {picked && <b className="lang-ig">{a.word}</b>}
+            {picked && <b className="lang-ig" lang="ig">{a.word}</b>}
             <small>{a.m}</small>
           </motion.button>
         ))}
@@ -365,7 +365,7 @@ export function ToneLab({ onBack }: { onBack: () => void }) {
           {AKWA.map((a) => (
             <motion.button key={a.key} className="akwa" whileHover={{ y: -4 }} whileTap={{ scale: 0.92 }} onClick={() => play(a.key)}>
               <Sprite emoji={a.emoji} size={56} />
-              <b className="lang-ig">{a.word}</b>
+              <b className="lang-ig" lang="ig">{a.word}</b>
               <PitchDots tones={a.tones} />
               <small>
                 {a.m} <Volume2 size={12} />
@@ -374,7 +374,7 @@ export function ToneLab({ onBack }: { onBack: () => void }) {
           ))}
           <div className="akwa disabled">
             <Sprite emoji="🥚" size={56} />
-            <b className="lang-ig">àkwá</b>
+            <b className="lang-ig" lang="ig">àkwá</b>
             <PitchDots tones={['L', 'H']} />
             <small>egg (no recording yet)</small>
           </div>
@@ -451,7 +451,7 @@ export function NumberEars({ onBack }: { onBack: () => void }) {
               }}
             >
               <b>{n}</b>
-              {picked != null && <small className="lang-ig">{words[n - 1]}</small>}
+              {picked != null && <small className="lang-ig" lang="ig">{words[n - 1]}</small>}
             </motion.button>
           ))}
         </div>
@@ -556,7 +556,7 @@ export function StoriesList({ lang, onBack }: { lang: LangId; onBack: () => void
           <motion.div key={s.id} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05 }}>
             <Card className={`story-card bg-${s.pages[0]?.bg ?? 'day'}`} onClick={() => setOpen(s)}>
               <Sprite emoji={s.cover} size={70} bounce />
-              <b className={`lang-${lang}`}>
+              <b className={`lang-${lang}`} lang={lang}>
                 <Ruby lang={lang} text={s.title} />
               </b>
               <small>{s.titleEn}</small>
@@ -608,7 +608,7 @@ export function ReadingsList({ lang, onBack }: { lang: LangId; onBack: () => voi
                     <ScrollText size={20} />
                   </span>
                   <div className="grow">
-                    <b className={`lang-${lang}`}>
+                    <b className={`lang-${lang}`} lang={lang}>
                       <Ruby lang={lang} text={r.title} />
                     </b>
                   </div>
@@ -671,7 +671,7 @@ export function Library({ lang, onBack }: { lang: LangId; onBack: () => void }) 
           grammar.map((g) => (
             <Card key={g.id}>
               <b>{g.title}</b>
-              <div className={`pattern lang-${lang}`}>{g.pattern}</div>
+              <div className={`pattern lang-${lang}`} lang={lang}>{g.pattern}</div>
               <p className="hint">{g.explanation}</p>
               {g.examples.map((e, i) => (
                 <div key={i} className="example-row">
@@ -732,7 +732,7 @@ export function WriteDrill({ onBack }: { onBack: () => void }) {
               </span>
               <div className="grow">
                 <b>{t}</b>
-                <div className="hint lang-ja">{ex}</div>
+                <div className="hint lang-ja" lang="ja">{ex}</div>
               </div>
             </Card>
           ))}

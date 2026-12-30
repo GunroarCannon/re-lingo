@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Toast } from './components/ui';
 import { Chart, Home, SettingsIcon, Target } from './components/Icon';
 import { refreshBankKeys } from './lib/db';
@@ -50,13 +50,38 @@ export default function App() {
     document.documentElement.classList.toggle('reduce-motion', reduce);
   }, [reduce]);
 
+  const nav = useRef({ screen, tab });
+  nav.current = { screen, tab };
+  useEffect(() => {
+    const onPop = () => {
+      const { screen: sc, tab: tb } = nav.current;
+      if (sc === 'session') {
+        if (!confirm('End this session early? Your progress so far is saved.')) {
+          history.pushState({ relingo: 'session' }, '');
+          return;
+        }
+        window.dispatchEvent(new Event('relingo:leave-session'));
+        return;
+      }
+      if (sc) setScreen(null);
+      else if (tb !== 'home') setTab('home');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   if (!onboarded) return <Onboarding />;
 
+  // Each screen or tab you open adds a history entry, so the phone's Back button steps back inside the app.
   const go = (s: string) => {
     if (s === 'home' || s === 'practice' || s === 'stats' || s === 'settings') {
+      if (s !== 'home' && tab === 'home' && !screen) history.pushState({ relingo: s }, '');
       setScreen(null);
       setTab(s);
-    } else setScreen(s);
+    } else {
+      if (!screen) history.pushState({ relingo: s }, '');
+      setScreen(s);
+    }
   };
   const back = () => setScreen(null);
 

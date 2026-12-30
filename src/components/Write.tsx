@@ -63,7 +63,7 @@ function matches(drawn: Pt[], expected: Pt[]): boolean {
 /** Animated stroke order. */
 export function StrokeAnim({ char, size = 160, loopKey = 0 }: { char: string; size?: number; loopKey?: number }) {
   const strokes = useStrokes(char);
-  if (!strokes) return <div className="write-fallback lang-ja" style={{ fontSize: size * 0.7 }}>{char}</div>;
+  if (!strokes) return <div className="write-fallback lang-ja" lang="ja" style={{ fontSize: size * 0.7 }}>{char}</div>;
   const per = 0.55;
   return (
     <svg key={loopKey} viewBox="0 0 109 109" width={size} height={size} className="stroke-anim">

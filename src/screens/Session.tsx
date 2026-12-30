@@ -139,6 +139,15 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
     };
   }, [intro, elapsed, lang, stepIdx, stats]);
 
+  // The phone's Back button ends the session the same way as the close button (App asks first).
+  const leaveRef = useRef<() => void>(onExit);
+  leaveRef.current = onExit;
+  useEffect(() => {
+    const f = () => leaveRef.current();
+    window.addEventListener('relingo:leave-session', f);
+    return () => window.removeEventListener('relingo:leave-session', f);
+  }, []);
+
   const add = (d: Partial<Stats>) =>
     setStats((s) => ({ correct: s.correct + (d.correct ?? 0), total: s.total + (d.total ?? 0), xp: s.xp + (d.xp ?? 0), learned: s.learned + (d.learned ?? 0) }));
 
@@ -211,18 +220,21 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
     );
   }
 
-  const quit = () => {
-    if (confirm('End this session early? Your progress so far is saved.')) {
-      stopAll();
-      const m = Math.round(elapsed / 60) - logged.current;
-      if (elapsed > 60) logStudy(Math.max(0, m), stats.xp);
-      try {
-        localStorage.removeItem(SKEY);
-      } catch {
-        /* ignore */
-      }
-      onExit();
+  const endNow = () => {
+    cancelSequences();
+    const m = Math.round(elapsed / 60) - logged.current;
+    if (elapsed > 60) logStudy(Math.max(0, m), stats.xp);
+    logged.current += Math.max(0, m);
+    try {
+      localStorage.removeItem(SKEY);
+    } catch {
+      /* ignore */
     }
+    onExit();
+  };
+  leaveRef.current = endNow;
+  const quit = () => {
+    if (confirm('End this session early? Your progress so far is saved.')) endNow();
   };
 
   return (
@@ -231,7 +243,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
         <IconBtn label="Quit session" onClick={quit}>
           <X size={20} />
         </IconBtn>
-        <div className="steps-track">
+        <div className="steps-track" role="img" aria-label={`Part ${stepIdx + 1} of ${STEPS.length}: ${labelOf(step.id, lang, step.label)}`}>
           {STEPS.map((s, i) => (
             <div key={s.id} className={`st ${i < stepIdx ? 'done' : i === stepIdx ? 'on' : ''}`} title={s.label}>
               <span>{i < stepIdx ? <Check size={16} /> : <s.icon size={16} />}</span>
@@ -970,7 +982,7 @@ function CheckinStep({ lang, stats, minutes, alreadyLogged, onExit }: { lang: La
     sfx.level();
     if (!fired.current) {
       fired.current = true;
-      confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors: ['#ffd84d', '#ff8a3d', '#7b4dff', '#4de1ff', '#7bf1a8'] });
+      if (!getState().settings.reduceMotion) confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors: ['#ffd84d', '#ff8a3d', '#7b4dff', '#4de1ff', '#7bf1a8'], disableForReducedMotion: true });
     }
   };
 
