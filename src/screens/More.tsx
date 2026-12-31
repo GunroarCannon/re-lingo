@@ -167,7 +167,7 @@ export function VoiceBank({ lang, onBack }: { lang: LangId; onBack: () => void }
               {rec ? <><Square size={18} /> Done</> : <><Mic size={18} /> Tap and read it</>}
             </motion.button>
             <div className="row gap center">
-              <Btn kind="ghost" onClick={() => setMode(mode + 1)}>
+              <Btn kind="ghost" disabled={!!rec} onClick={() => setMode(mode + 1)}>
                 Skip this one
               </Btn>
             </div>

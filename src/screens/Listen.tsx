@@ -236,6 +236,7 @@ export function AudioLesson({ lang, onBack }: { lang: LangId; onBack: () => void
     } catch {
       /* not allowed here: the lesson still runs while the screen is on */
     }
+    if (!alive()) return releaseLock(); // paused while the lock was being granted
     for (let k = from; k < items.length && alive(); k++) {
       const it = items[k];
       setI(k);

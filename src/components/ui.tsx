@@ -251,7 +251,7 @@ export function SpeakBtn({
         whileHover={{ scale: 1.08 }}
         animate={playing ? { scale: [1, 1.12, 1] } : { scale: 1 }}
         transition={playing ? { repeat: Infinity, duration: 0.6 } : undefined}
-        onClick={() => run()}
+        onClick={() => (cancelSequences(), run())}
         title={`Play (${SRC_LABEL[src]})`}
         aria-label={`Play sound, ${SRC_LABEL[src]}`}
       >
@@ -259,7 +259,7 @@ export function SpeakBtn({
         {label && <span className="speak-label">{label}</span>}
       </motion.button>
       {slowToo && src !== 'none' && (
-        <motion.button className="speak-slow" whileTap={{ scale: 0.85 }} onClick={() => run(true)} title="Play slowly" aria-label="Play slowly">
+        <motion.button className="speak-slow" whileTap={{ scale: 0.85 }} onClick={() => (cancelSequences(), run(true))} title="Play slowly" aria-label="Play slowly">
           <Snail size={size === 'sm' ? 15 : 18} />
         </motion.button>
       )}
@@ -296,7 +296,7 @@ export function RecordCompare({ model, onTake, compact, noModel }: { model: SayO
     busy.current = true;
     setErr('');
     try {
-      stopAll();
+      cancelSequences(); // "model, then me" must not play the old take into the new recording
       const r = await startRecording();
       recRef.current = r;
       setRec(r);
@@ -346,7 +346,7 @@ export function RecordCompare({ model, onTake, compact, noModel }: { model: SayO
       </motion.button>
       {blob && !rec && (
         <div className="row gap">
-          <Btn kind="soft" onClick={() => playBlob(blob)}>
+          <Btn kind="soft" onClick={() => (cancelSequences(), playBlob(blob))}>
             <Play size={16} /> Me
           </Btn>
           {!noModel && <Btn
@@ -490,16 +490,18 @@ export function Toast({ msg }: { msg: string | null }) {
 
 export function Sheet({ children, onClose, label = 'Details' }: { children: ReactNode; onClose: () => void; label?: string }) {
   const body = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     body.current?.focus();
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     window.addEventListener('keydown', key);
     return () => {
       window.removeEventListener('keydown', key);
       prev?.focus?.();
     };
-  }, [onClose]);
+  }, []);
   return createPortal(
     <div className="sheet" onClick={onClose}>
       <motion.div ref={body} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="sheet-body" initial={{ y: 300 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()}>

@@ -56,21 +56,34 @@ export default function App() {
     document.documentElement.classList.toggle('reduce-motion', reduce);
   }, [reduce]);
 
+  // A small history stack so the phone's Back button steps back through screens inside the app.
   const nav = useRef({ screen, tab });
   nav.current = { screen, tab };
+  const stack = useRef<{ tab: Tab; screen: string | null }[]>([]);
+  const jumping = useRef(false); // going straight home: one popstate for several entries
+  const leaving = useRef(false); // a finished session closing itself
+  const popped = useRef(false); // Back was pressed in a session: its history entry is already gone
   useEffect(() => {
     const onPop = () => {
-      const { screen: sc, tab: tb } = nav.current;
-      if (sc === 'session') {
-        if (!confirm('End this session early? Your progress so far is saved.')) {
-          history.pushState({ relingo: 'session' }, '');
-          return;
-        }
-        window.dispatchEvent(new Event('relingo:leave-session'));
+      const { screen: sc } = nav.current;
+      if (jumping.current) {
+        jumping.current = false;
+        stack.current = [];
+        setScreen(null);
+        setTab('home');
         return;
       }
-      if (sc) setScreen(null);
-      else if (tb !== 'home') setTab('home');
+      if (sc === 'session' && !leaving.current) {
+        // The session asks before leaving (unless it's finished) and puts its entry back if you stay.
+        popped.current = true;
+        window.dispatchEvent(new Event('relingo:leave-session')); // runs synchronously
+        popped.current = false;
+        return;
+      }
+      leaving.current = false;
+      const prev = stack.current.pop() ?? { tab: 'home' as Tab, screen: null };
+      setTab(prev.tab);
+      setScreen(prev.screen);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -78,27 +91,50 @@ export default function App() {
 
   if (!onboarded) return <Onboarding />;
 
-  // Each screen or tab you open adds a history entry, so the phone's Back button steps back inside the app.
+  const open = (t: Tab, sc: string | null) => {
+    const cur = nav.current;
+    if (cur.tab === t && cur.screen === sc) return;
+    stack.current.push({ tab: cur.tab, screen: cur.screen });
+    history.pushState({ relingo: sc ?? t }, '');
+    setTab(t);
+    setScreen(sc);
+  };
   const go = (s: string) => {
-    if (s === 'home' || s === 'practice' || s === 'stats' || s === 'settings') {
-      if (s !== 'home' && tab === 'home' && !screen) history.pushState({ relingo: s }, '');
-      setScreen(null);
-      setTab(s);
+    if (s === 'home') {
+      if (stack.current.length) {
+        jumping.current = true;
+        history.go(-stack.current.length);
+      } else {
+        setScreen(null);
+        setTab('home');
+      }
+    } else if (s === 'practice' || s === 'stats' || s === 'settings') open(s, null);
+    else open(tab, s);
+  };
+  const back = () => (stack.current.length ? history.back() : setScreen(null));
+  const leaveSession = () => {
+    if (popped.current) {
+      popped.current = false;
+      const prev = stack.current.pop() ?? { tab: 'home' as Tab, screen: null };
+      setTab(prev.tab);
+      setScreen(prev.screen);
+    } else if (stack.current.length) {
+      leaving.current = true;
+      history.back();
     } else {
-      if (!screen) history.pushState({ relingo: s }, '');
-      setScreen(s);
+      setScreen(null);
+      setTab('home');
     }
   };
-  const back = () => setScreen(null);
 
   const sub = (() => {
     switch (screen) {
       case 'session':
-        return <Session key={lang} lang={lang} onExit={() => (setScreen(null), setTab('home'))} />;
+        return <Session key={lang} lang={lang} onExit={leaveSession} />;
       case 'kana':
-        return <KanaScreen onBack={back} onDrill={(keys, title) => (setDrill({ keys, title }), setScreen('drill'))} />;
+        return <KanaScreen onBack={back} onDrill={(keys, title) => (setDrill({ keys, title }), open(tab, 'drill'))} />;
       case 'kanji':
-        return <KanjiScreen onBack={back} onDrill={(keys, title) => (setDrill({ keys, title }), setScreen('drill'))} />;
+        return <KanjiScreen onBack={back} onDrill={(keys, title) => (setDrill({ keys, title }), open(tab, 'drill'))} />;
       case 'writing':
         return <WriteDrill onBack={back} />;
       case 'drill':

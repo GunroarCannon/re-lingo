@@ -141,7 +141,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
 
   // The phone's Back button ends the session the same way as the close button (App asks first).
   const leaveRef = useRef<() => void>(onExit);
-  leaveRef.current = onExit;
+  const checkedIn = useRef(false);
   useEffect(() => {
     const f = () => leaveRef.current();
     window.addEventListener('relingo:leave-session', f);
@@ -188,7 +188,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
           {f.reasons.length > 0 && <div className="note">From your last check-ins, today leans on {f.reasons.join(', ')}.</div>}
           <div className="plan">
             {STEPS.map((s, i) => {
-              const empty = stepEmpty(s.id, lang) && s.id !== 'checkin';
+              const empty = stepEmpty(s.id, lang) && s.id !== 'checkin' && s.id !== 'recap';
               return (
                 <motion.div key={s.id} className={`plan-step ${empty ? 'skip' : ''}`} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: i * 0.08 }}>
                   <span className="plan-icon"><s.icon size={22} /></span>
@@ -222,9 +222,11 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
 
   const endNow = () => {
     cancelSequences();
-    const m = Math.round(elapsed / 60) - logged.current;
-    if (elapsed > 60) logStudy(Math.max(0, m), stats.xp);
-    logged.current += Math.max(0, m);
+    if (!checkedIn.current) {
+      const m = Math.round(elapsed / 60) - logged.current;
+      if (elapsed > 60) logStudy(Math.max(0, m), stats.xp);
+      logged.current += Math.max(0, m);
+    }
     try {
       localStorage.removeItem(SKEY);
     } catch {
@@ -232,9 +234,13 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
     }
     onExit();
   };
-  leaveRef.current = endNow;
+  // After the check-in is saved, leaving is just leaving: nothing more is logged and nothing is asked.
   const quit = () => {
-    if (confirm('End this session early? Your progress so far is saved.')) endNow();
+    if (checkedIn.current || confirm('End this session early? Your progress so far is saved.')) endNow();
+  };
+  leaveRef.current = () => {
+    if (checkedIn.current || confirm('End this session early? Your progress so far is saved.')) endNow();
+    else history.pushState({ relingo: 'session' }, '');
   };
 
   return (
@@ -298,6 +304,10 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
             stats={stats}
             minutes={Math.max(1, Math.round(elapsed / 60))}
             alreadyLogged={logged.current}
+            onSaved={() => {
+              checkedIn.current = true;
+              logged.current = Math.max(1, Math.round(elapsed / 60));
+            }}
             onExit={() => {
               try {
                 localStorage.removeItem(SKEY);
@@ -420,7 +430,8 @@ function todaysItems(lang: LangId, per: number): { unit: number; items: Item[] }
     if (t && t.date === today() && t.lang === lang) {
       const intro = new Set(getState().progress[lang].introduced);
       const left = t.keys.filter((k) => !intro.has(k)).map((k) => idx.items.get(k)).filter(Boolean) as Item[];
-      if (left.length) return { unit: t.unit, items: left };
+      // Today's batch is finished: no second batch from a reload.
+      return { unit: t.unit, items: left };
     }
   } catch {
     /* fall through */
@@ -515,12 +526,20 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
     return out;
   });
   const [ti, setTi] = useState<number | 'goal'>('goal');
+  const answeredAt = useRef<number | 'goal'>('goal');
   const allDone = typeof ti === 'number' && ti >= tasks.length;
   useEffect(() => {
     if (allDone) syncUnit(lang);
   }, [allDone, lang]);
 
-  if (!items.length && !grammar) return <Empty text="You’ve met every item in the course! Reviews and stories will keep them fresh." onDone={onDone} mood="cheer" />;
+  if (!items.length && !grammar)
+    return (
+      <Empty
+        text={learnedToday(lang).length ? 'Today’s new things are done. They come back once more in the recap.' : 'You’ve met every item in the course! Reviews and stories will keep them fresh.'}
+        onDone={onDone}
+        mood="cheer"
+      />
+    );
 
   if (ti === 'goal') {
     return (
@@ -656,6 +675,8 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
             item={it}
             mode={task.mode}
             onAnswer={(ok) => {
+              if (answeredAt.current === ti) return; // a double tap during the exit animation
+              answeredAt.current = ti;
               onStats({ correct: ok ? 1 : 0, total: 1, xp: ok ? 10 : 2 });
               // A miss comes back once, a few questions later.
               if (!ok && !task.retry) setTasks((ts) => [...ts.slice(0, ti + 1), ...ts.slice(ti + 1, ti + 4), { ...task, retry: true }, ...ts.slice(ti + 4)]);
@@ -956,7 +977,7 @@ const HARD: Record<LangId, string[]> = {
   ja: ['Hearing it', 'Speaking', 'Remembering words', 'Reading', 'Kanji', 'Pitch accent', 'Grammar', 'Nothing!'],
 };
 
-function CheckinStep({ lang, stats, minutes, alreadyLogged, onExit }: { lang: LangId; stats: Stats; minutes: number; alreadyLogged: number; onExit: () => void }) {
+function CheckinStep({ lang, stats, minutes, alreadyLogged, onExit, onSaved }: { lang: LangId; stats: Stats; minutes: number; alreadyLogged: number; onExit: () => void; onSaved: () => void }) {
   const [mood, setMood] = useState(0);
   const [hard, setHard] = useState<string[]>([]);
   const [note, setNote] = useState('');
@@ -968,6 +989,7 @@ function CheckinStep({ lang, stats, minutes, alreadyLogged, onExit }: { lang: La
   const save = () => {
     if (saved) return;
     logStudy(Math.max(0, minutes - alreadyLogged), stats.xp + 25);
+    onSaved();
     setState((s) => {
       s.checkins.push({ date: today(), at: Date.now(), lang, minutes, mood, hard, note, xp: stats.xp + 25, correct: stats.correct, total: stats.total });
       if (s.checkins.length > 400) s.checkins = s.checkins.slice(-400);

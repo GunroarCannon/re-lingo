@@ -135,7 +135,7 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   let tries = 0;
   const poll = () => {
     loadVoices();
-    if (!voices.length && tries++ < 10) window.setTimeout(poll, 400);
+    if (!voices.length && tries++ < 20) window.setTimeout(poll, tries < 10 ? 400 : 2000);
   };
   window.setTimeout(poll, 300);
 }
