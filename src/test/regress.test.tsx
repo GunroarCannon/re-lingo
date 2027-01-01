@@ -35,3 +35,18 @@ it('keeps the same word in a kanji-reading question after answering, with one ri
   expect(document.querySelector('.kana-big')!.textContent).toBe(before);
   expect(screen.getAllByRole('button').filter((b) => b.classList.contains('right')).length).toBe(1);
 });
+
+it('plays the pitch ear game to the end with one right answer each time', async () => {
+  localStorage.clear();
+  resetAll();
+  const { PitchGame } = await import('../screens/Practice');
+  render(<PitchGame onBack={() => {}} />);
+  for (let i = 0; i < 8; i++) {
+    const opts = [...document.querySelectorAll('.pitch-opt')];
+    expect(opts.length).toBeGreaterThanOrEqual(2);
+    await act(async () => void fireEvent.click(opts[0]));
+    expect(document.querySelectorAll('.pitch-opt.right').length).toBe(1);
+    await act(async () => void fireEvent.click(screen.getByText(/^Next →$/)));
+  }
+  expect(screen.getByText(/of 8 right/)).toBeTruthy();
+});

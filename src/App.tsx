@@ -10,7 +10,7 @@ import { sfx } from './lib/sfx';
 import { getState, setState, today, useStore } from './lib/store';
 import { Home as HomeScreen, Onboarding } from './screens/Home';
 import { About, Settings, Stats, VoiceBank } from './screens/More';
-import { ChatsList, Drill, KanaScreen, KanjiScreen, Library, NumberEars, PracticeHub, ReadingsList, StoriesList, ToneLab, WriteDrill } from './screens/Practice';
+import { ChatsList, Drill, KanaScreen, KanjiScreen, Library, NumberEars, PracticeHub, ReadingsList, StoriesList, PitchGame, ToneLab, WriteDrill } from './screens/Practice';
 import { Session } from './screens/Session';
 import { AudioLesson, ListeningLab } from './screens/Listen';
 
@@ -155,6 +155,8 @@ export default function App() {
         return <Drill key={drill?.title ?? 'd'} lang={lang} keys={drill?.keys} title={drill?.title} onBack={() => (setDrill(null), back())} />;
       case 'tones':
         return <ToneLab onBack={back} />;
+      case 'pitch':
+        return <PitchGame onBack={back} />;
       case 'numbers':
         return <NumberEars onBack={back} />;
       case 'chats':

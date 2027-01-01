@@ -14,7 +14,7 @@ import { addCard, grade, Rating, strength } from '../lib/srs';
 import { setState, useStore } from '../lib/store';
 import { markDone, syncUnit } from '../lib/progress';
 import { WritePad } from '../components/Write';
-import { PitchLine, pitchOf } from '../components/Pitch';
+import { morae, PitchLine, pitchOf } from '../components/Pitch';
 import { KanaReads, readableWords } from '../components/KanaReads';
 
 export function PracticeHub({ lang, go }: { lang: LangId; go: (s: string) => void }) {
@@ -36,6 +36,7 @@ export function PracticeHub({ lang, go }: { lang: LangId; go: (s: string) => voi
           ['audiolesson', Footprints, 'Audio lesson', 'Hands-free: hear English, say it in Japanese, hear the answer.'],
           ['kana', Languages, 'Kana', 'Hiragana & katakana charts and drills.'],
           ['kanji', Layers, 'Kanji', 'N5–N4 kanji with memory hooks.'],
+          ['pitch', Music, 'Pitch ear', 'Hear a word, pick its melody.'],
           ['writing', PenLine, 'Writing', 'Trace kana and kanji in stroke order.'],
           ['readings', BookOpen, 'Graded reading', 'From kana-only to no furigana.'],
           ['chats', MessageCircle, 'Chats', 'Role-play: konbini, ramen, train…'],
@@ -792,6 +793,93 @@ export function WriteDrill({ onBack }: { onBack: () => void }) {
           <Btn kind="ghost" onClick={() => setN(n + 1)}>
             Skip
           </Btn>
+        </div>
+      </Pop>
+    </div>
+  );
+}
+
+// ---------- Japanese pitch ear ----------
+
+const PITCH_NAMES = ['Flat: low, then stays high', 'High first, then drops', 'Rises, then drops inside the word', 'Rises, drops after the word'];
+const pitchKind = (a: number, n: number) => (a === 0 ? 0 : a === 1 ? 1 : a === n ? 3 : 2);
+
+/** Hear a word and pick its pitch shape. Pitch data: Kanjium (CC BY-SA 4.0). The voice is your device's. */
+export function PitchGame({ onBack }: { onBack: () => void }) {
+  const intro = useStore((s) => s.progress.ja.introduced);
+  const [queue] = useState(() => {
+    const all = PACKS.ja.words.filter((w) => pitchOf(w.id) !== undefined && (w.reading || /^[\u3040-\u30ffー]+$/.test(w.term)));
+    const mine = all.filter((w) => intro.includes(itemKey('ja', 'w', w.id)));
+    const easy = all.filter((w) => w.level <= 4);
+    return shuffle(mine.length >= 8 ? mine : easy.length >= 8 ? easy : all).slice(0, 8);
+  });
+  const [n, setN] = useState(0);
+  const [right, setRight] = useState(0);
+  const [picked, setPicked] = useState<number | null>(null);
+  const w = queue[n];
+  const reading = w ? (w.reading ?? w.term) : '';
+  const ms = morae(reading).length;
+  const accent = w ? pitchOf(w.id)! : 0;
+  // Options: the right shape plus others this word could have, one per shape type.
+  const opts = useMemo(() => {
+    if (!w) return [];
+    const cands = Array.from({ length: ms + 1 }, (_, a) => a);
+    const byKind = new Map<number, number>();
+    for (const a of shuffle(cands)) if (!byKind.has(pitchKind(a, ms))) byKind.set(pitchKind(a, ms), a);
+    byKind.set(pitchKind(accent, ms), accent);
+    const others = shuffle([...byKind.values()].filter((a) => a !== accent)).slice(0, 2);
+    return shuffle([accent, ...others]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n]);
+  const options = opts;
+  if (!w)
+    return (
+      <div className="screen">
+        <Header title="Pitch ear" onBack={onBack} />
+        <div className="empty">
+          <Mascot mood="cheer" size={100} />
+          <h2>
+            {right} of {queue.length} right
+          </h2>
+          <p className="hint">Pitch is the melody of a word. Copying it makes you sound natural, and a few words change meaning with it.</p>
+          <Btn onClick={onBack}>Done</Btn>
+        </div>
+      </div>
+    );
+  return (
+    <div className="screen">
+      <Header title="Pitch ear" onBack={onBack} right={<span className="pill">{n + 1} / {queue.length}</span>} />
+      <Bar value={n / queue.length} />
+      <Pop k={w.id}>
+        <div className="center-col">
+          <div className="q-instr">Listen. Which melody does this word have?</div>
+          <SpeakBtn opts={{ lang: 'ja', text: w.term, speech: reading }} auto size="lg" />
+          <div className="q-meaning">{w.meaning}</div>
+          <div className="opts">
+            {options.map((a) => (
+              <button
+                key={a}
+                className={`opt pitch-opt ${picked === null ? '' : a === accent ? 'right' : picked === a ? 'wrong' : 'dim'}`}
+                onClick={() => {
+                  if (picked !== null) return;
+                  setPicked(a);
+                  if (a === accent) {
+                    sfx.good();
+                    setRight(right + 1);
+                  } else sfx.bad();
+                }}
+              >
+                <PitchLine reading={reading} accent={a} />
+                <small>{PITCH_NAMES[pitchKind(a, ms)]}</small>
+              </button>
+            ))}
+          </div>
+          {picked !== null && (
+            <Btn big onClick={() => (setPicked(null), setN(n + 1))}>
+              Next →
+            </Btn>
+          )}
+          <div className="credit">Pitch data: Kanjium, CC BY-SA 4.0. The voice is your device’s, so it can be off now and then.</div>
         </div>
       </Pop>
     </div>

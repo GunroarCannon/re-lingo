@@ -128,7 +128,7 @@ describe('Re:Lingo app', () => {
     await clickText(/^Next →$/);
     await clickText(/Start learning/);
     for (const [tab, tiles] of [
-      ['Practice', ['Audio lesson', 'Kana', 'Kanji', 'Writing', 'Graded reading', 'Chats', 'Stories', 'Phrasebook', 'Voice Bank']],
+      ['Practice', ['Audio lesson', 'Kana', 'Kanji', 'Pitch ear', 'Writing', 'Graded reading', 'Chats', 'Stories', 'Phrasebook', 'Voice Bank']],
     ] as [string, string[]][]) {
       for (const t of tiles) {
         await clickText(new RegExp(`^${tab}$`));

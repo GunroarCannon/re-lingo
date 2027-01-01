@@ -2401,3 +2401,11 @@ svg.lucide {
   flex-direction: column;
   gap: 10px;
 }
+.pitch-opt {
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+}
+.pitch-opt small {
+  color: var(--muted);
+}
