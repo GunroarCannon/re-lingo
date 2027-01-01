@@ -550,7 +550,10 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
         out.push({ t: 'show', it });
       });
       shuffle(batch).forEach((it) => out.push({ t: 'quiz', it, mode: firstMode(lang, it) }));
-      if (b === 0 && grammar) out.push({ t: 'grammar' });
+      // The grammar card comes after the first group, but on a kana day it waits until the kana are done,
+      // so the first minutes go on reading, not on a sentence pattern.
+      const kanaDay = lang === 'ja' && items[0]?.kind === 'k';
+      if (grammar && (kanaDay ? b + BATCH >= items.length : b === 0)) out.push({ t: 'grammar' });
       // New kana today: as soon as there are real words made only of kana you know, read a few.
       if (lang === 'ja' && !out.some((t) => t.t === 'kanaread') && items.slice(0, b + BATCH).some((it) => it.kind === 'k')) {
         const known = [...getState().progress.ja.introduced, ...items.slice(0, b + BATCH).map((i) => i.key)];
