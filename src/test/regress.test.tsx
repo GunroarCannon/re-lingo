@@ -50,3 +50,17 @@ it('plays the pitch ear game to the end with one right answer each time', async 
   }
   expect(screen.getByText(/of 8 right/)).toBeTruthy();
 });
+
+it('keeps a saved session per language, and reads the old single key for its own language only', async () => {
+  localStorage.clear();
+  resetAll();
+  const { hasResumable } = await import('../screens/Session');
+  const { today } = await import('../lib/store');
+  const saved = (lang: string) => JSON.stringify({ date: today(), lang, stepIdx: 2, elapsed: 200, stats: { correct: 0, total: 0, xp: 0, learned: 0 }, logged: 3 });
+  localStorage.setItem('relingo.session', saved('ig'));
+  expect(hasResumable('ig')).toBe(true);
+  expect(hasResumable('ja')).toBe(false);
+  localStorage.setItem('relingo.session.ja', saved('ja'));
+  expect(hasResumable('ja')).toBe(true);
+  expect(hasResumable('ig')).toBe(true);
+});
