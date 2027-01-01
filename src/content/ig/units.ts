@@ -12,6 +12,7 @@ export const igUnits: Unit[] = [
     words: W('nnoo', 'daalu', 'biko', 'ee', 'mba', 'otu', 'abuo', 'ato', 'ano', 'ise', 'isii', 'asaa', 'asato', 'itoolu', 'iri'),
     phrases: P('greet-all', 'kedu-ka-i-mere', 'o-di-mma', 'o-di-mma-daalu', 'daalu-nke-ukwuu', 'ka-o-di', 'num-all', 'kwuo-ya-ozo', 'jiri-nwayoo', 'aghotaghi-m'),
     grammar: ['ig-g-tones', 'ig-g-numbers'],
+    dialogue: 'ig-d-first-hello',
     story: 'ig-s-hello',
   },
   {

@@ -30,6 +30,44 @@ const you = (...choices: Choice[]): DialogueNode => {
 };
 
 export const dialogues: Dialogue[] = [
+  // 0 — First greetings (unit 1)
+  {
+    id: 'ja-d-aisatsu',
+    title: 'A new classmate',
+    level: 1,
+    scene: '🎉',
+    npc: { name: 'Tanaka', emoji: '🧑' },
+    intro: 'It is your first morning at a language school. A classmate comes over. Say good morning, introduce yourself and thank him for a pen.',
+    start: 'a1',
+    nodes: {
+      a1: npc('おはようございます。', 'Ohayō gozaimasu.', 'Good morning.', 'b1'),
+      b1: you(
+        opt('おはようございます。', 'Ohayō gozaimasu.', 'Good morning.', true, 'Answer a greeting with the same greeting.', 'a2'),
+        opt('さようなら。', 'Sayōnara.', 'Goodbye.', false, 'That is goodbye, and the day has just started.', 'a1b'),
+        opt('ありがとうございます。', 'Arigatō gozaimasu.', 'Thank you.', false, 'There is nothing to thank him for yet.', 'a2'),
+      ),
+      a1b: npc('え？おはようございます。', 'E? Ohayō gozaimasu.', 'Huh? Good morning.', 'b1'),
+      a2: npc('はじめまして。たなかです。', 'Hajimemashite. Tanaka desu.', "Nice to meet you. I'm Tanaka.", 'b2'),
+      b2: you(
+        opt('はじめまして。まりです。', 'Hajimemashite. Mari desu.', "Nice to meet you. I'm Mari.", true, 'Say your own name before です.', 'a3'),
+        opt('たなかです。', 'Tanaka desu.', "I'm Tanaka.", false, 'That is his name, not yours.', 'a3'),
+        opt('すみません。', 'Sumimasen.', 'Excuse me. / Sorry.', false, 'すみません gets attention or says sorry. Give your name.', 'a3'),
+      ),
+      a3: npc('よろしくお願[ねが]いします。', 'Yoroshiku onegai shimasu.', 'Nice to meet you. (Let’s get along.)', 'b3'),
+      b3: you(
+        opt('よろしくお願[ねが]いします。', 'Yoroshiku onegai shimasu.', 'Nice to meet you too.', true, 'Say it back. It closes almost every introduction.', 'a4'),
+        opt('おはようございます。', 'Ohayō gozaimasu.', 'Good morning.', false, 'You already said good morning.', 'a4'),
+        opt('さようなら。', 'Sayōnara.', 'Goodbye.', false, 'Too early for goodbye.', 'a4'),
+      ),
+      a4: npc('あ、これ、どうぞ。', 'A, kore, dōzo.', 'Oh, here, this is for you. (He hands you a pen.)', 'b4'),
+      b4: you(
+        opt('ありがとうございます。', 'Arigatō gozaimasu.', 'Thank you very much.', true, 'The polite thank you.', 'a5'),
+        opt('どうぞ。', 'Dōzo.', 'Here you go.', false, 'どうぞ offers something. You are the one receiving.', 'a5'),
+        opt('はじめまして。', 'Hajimemashite.', 'Nice to meet you.', false, 'You have already met.', 'a5'),
+      ),
+      a5: npc('いいえ。じゃ、また。', 'Iie. Ja, mata.', 'Not at all. See you later.'),
+    },
+  },
   // 1 — Konbini checkout
   {
     id: 'ja-d-konbini',

@@ -69,6 +69,8 @@ export function ListenTaskView({ task, onBack, embedded }: { task: ListenTask; o
   const [gist, setGist] = useState<number | null>(null);
   const [plays, setPlays] = useState(0);
   const chips = useMemo(() => shuffle([...task.heard.map((w) => ({ w, in: true })), ...task.notHeard.map((w) => ({ w, in: false }))]), [task]);
+  // Show the gist options in a fresh order, so the right one isn't always on top.
+  const gistOrder = useMemo(() => shuffle(task.gist.options.map((_, i) => i)), [task]);
   const [tapped, setTapped] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
   const play = async (rate = 1) => {
@@ -102,7 +104,7 @@ export function ListenTaskView({ task, onBack, embedded }: { task: ListenTask; o
           <b>1. The gist</b>
           <p>{task.gist.q}</p>
           <div className="opts">
-            {task.gist.options.map((o, i) => (
+            {gistOrder.map((i) => [task.gist.options[i], i] as const).map(([o, i]) => (
               <button
                 key={o}
                 className={`opt ${gist === null ? '' : i === task.gist.answer ? 'right' : gist === i ? 'wrong' : 'dim'}`}

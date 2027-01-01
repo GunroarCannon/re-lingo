@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Dialogue, DialogueNode, LangId } from '../content/types';
 import { say } from '../lib/audio';
 import { sfx } from '../lib/sfx';
 import { useSettings } from '../lib/store';
 import { canRecognize, recognize, similarity } from '../lib/speech';
 import { lineOpts, rubyToKana } from '../lib/packs';
-import { Btn, RecordCompare, Ruby, SpeakBtn, Sprite, TText } from './ui';
+import { Btn, RecordCompare, Ruby, shuffle, SpeakBtn, Sprite, TText } from './ui';
 import { Check, Ear, Lightbulb, Mic, Send } from './Icon';
 import { Mascot } from './Mascot';
 
@@ -69,6 +69,9 @@ export function ChatPlayer({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nodeId]);
+
+  // Replies come in a fresh order each turn, so the right one isn't always on top.
+  const order = useMemo(() => shuffle((node?.choices ?? []).map((_, i) => i)), [nodeId, node]);
 
   if (!node) return <div className="hint">This chat is missing a line.</div>;
 
@@ -188,7 +191,7 @@ export function ChatPlayer({
             <div className="intent">
               <Lightbulb size={16} /> {node.choices.find((c) => c.correct)?.meaning ?? node.meaning}
             </div>
-            {node.choices.map((c, i) => (
+            {order.map((i) => [node.choices![i], i] as const).map(([c, i]) => (
               <motion.div key={i} className={`choice ${wrong?.i === i ? 'wrong' : ''}`} animate={wrong?.i === i ? { x: [0, -8, 8, -5, 5, 0] } : {}}>
                 <button className="choice-main" onClick={() => pick(i)}>
                   {/* No English on the options: match the Igbo or Japanese to what you want to say. */}

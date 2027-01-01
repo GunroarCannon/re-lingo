@@ -183,7 +183,7 @@ export const igGrammar: GrammarPoint[] = [
     level: 2,
     pattern: "X na Y (X and Y) · na / n' + place (in, at)",
     explanation:
-      "The little word na joins nouns (ji na ofe = yam and soup) and also means in, at or to. Before a vowel it shrinks to n', so na ụlọ becomes n'ụlọ. Don't mix it up with na- glued to a verb, which means \"is …ing\".",
+      "The little word na joins nouns (ji na ofe = yam and soup) and also means in, at or to. Before a vowel it often shrinks to n', so na ụlọ becomes n'ụlọ. Before a name it usually stays whole: M bi na Enugu. Don't mix it up with na- glued to a verb, which means \"is …ing\".",
     examples: [
       { text: 'ji na ofe', meaning: 'yam and soup' },
       { text: 'M bi na Enugu.', meaning: 'I live in Enugu.' },

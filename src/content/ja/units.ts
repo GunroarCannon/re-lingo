@@ -12,6 +12,7 @@ const defs: U[] = [
     level: 1,
     kana: kanaBatch('hiragana', ['vowels', 'k', 's']),
     grammar: ['ja-g-desu'],
+    dialogue: 'ja-d-aisatsu',
     reading: 'ja-r-jikoshoukai',
   },
   {

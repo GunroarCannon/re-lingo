@@ -91,7 +91,11 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
   const restShare = STEPS.slice(stepIdx).reduce((a, s) => a + shareOf(s.id, lang), 0);
   const budget = Math.max(45, ((totalSec - stepStart) * shareOf(step.id, lang)) / restShare);
   const stepLeft = Math.max(0, budget - (elapsed - stepStart));
-  const timeUp = stepLeft <= 0 && step.id !== 'checkin';
+  // The "time's up" banner shows only when this part has run over AND the session is behind its plan,
+  // so a part that runs a little long in a session that is on time isn't interrupted.
+  // New words never gets it: cutting a lesson in half leaves words shown but never quizzed.
+  const plannedEnd = (STEPS.slice(0, stepIdx + 1).reduce((a, s) => a + shareOf(s.id, lang), 0) / STEPS.reduce((a, s) => a + shareOf(s.id, lang), 0)) * totalSec;
+  const timeUp = stepLeft <= 0 && step.id !== 'checkin' && step.id !== 'learn' && elapsed >= plannedEnd;
   const allUp = elapsed >= totalSec && step.id !== 'checkin';
 
   useEffect(() => {
@@ -543,14 +547,14 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
       });
       shuffle(batch).forEach((it) => out.push({ t: 'quiz', it, mode: firstMode(lang, it) }));
       if (b === 0 && grammar) out.push({ t: 'grammar' });
+      // New kana today: as soon as there are real words made only of kana you know, read a few.
+      if (lang === 'ja' && !out.some((t) => t.t === 'kanaread') && items.slice(0, b + BATCH).some((it) => it.kind === 'k')) {
+        const known = [...getState().progress.ja.introduced, ...items.slice(0, b + BATCH).map((i) => i.key)];
+        const pool = shuffle(readableWords(known)).slice(0, 6);
+        if (pool.length >= 3 || (b + BATCH >= items.length && pool.length >= 2)) out.push({ t: 'kanaread', pool });
+      }
     }
     if (!items.length && grammar) out.push({ t: 'grammar' });
-    // New kana today: finish by reading real words made only of kana you know.
-    if (lang === 'ja' && items.some((it) => it.kind === 'k')) {
-      // Words readable with the kana known before today plus today's: chosen once, so they don't change.
-      const pool = shuffle(readableWords([...getState().progress.ja.introduced, ...items.map((i) => i.key)])).slice(0, 6);
-      if (pool.length >= 2) out.push({ t: 'kanaread', pool });
-    }
     return out;
   });
   const [ti, setTi] = useState<number | 'goal'>('goal');
@@ -749,8 +753,8 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
               // A miss comes back once, a few questions later.
               if (!ok && !task.retry)
                 setTasks((ts) => {
-                  // Comes back a few questions later, but always before the closing Read step.
-                  const end = ts.findIndex((t) => t.t === 'kanaread');
+                  // Comes back a few questions later, before the next Read-words step.
+                  const end = ts.findIndex((t, j) => j > ti && t.t === 'kanaread');
                   const at = Math.min(ti + 4, end < 0 ? ts.length : end);
                   return [...ts.slice(0, at), { ...task, retry: true }, ...ts.slice(at)];
                 });

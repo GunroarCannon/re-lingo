@@ -1,6 +1,66 @@
 import type { Dialogue } from '../types';
 
 export const igDialogues: Dialogue[] = [
+  // ── 0. First hellos at the fruit stall (unit 1 words only) ───────
+  {
+    id: 'ig-d-first-hello',
+    title: 'Oranges at the stall',
+    level: 1,
+    scene: '🛒',
+    npc: { name: 'Mama Uche', emoji: '👩🏾' },
+    intro: 'You stop at a fruit stall. Greet the seller, say yes to five oranges, ask her to repeat the price slowly, and thank her.',
+    start: 'f1',
+    nodes: {
+      f1: { speaker: 'npc', text: 'Nnọọ!', meaning: 'Welcome!', next: 'f2' },
+      f2: {
+        speaker: 'you',
+        text: 'Nnọọ. Kedu ka ị mere?',
+        meaning: 'Hello. How are you?',
+        choices: [
+          { text: 'Nnọọ. Kedu ka ị mere?', meaning: 'Hello. How are you?', correct: true, feedback: 'Answer the welcome, then ask how she is.', next: 'f3' },
+          { text: 'Ka ọ dị.', meaning: 'Goodbye.', correct: false, feedback: 'Ka ọ dị is goodbye, and you have only just arrived.', next: 'f2x' },
+          { text: 'Daalụ nke ukwuu.', meaning: 'Thank you very much.', correct: false, feedback: 'There is nothing to thank her for yet. Greet her first.', next: 'f3' },
+        ],
+      },
+      f2x: { speaker: 'npc', text: 'Ehee? Nnọọ!', meaning: 'Huh? Welcome!', next: 'f2' },
+      f3: { speaker: 'npc', text: 'Ọ dị mma, daalụ.', meaning: "I'm fine, thank you.", next: 'f4' },
+      f4: { speaker: 'npc', text: 'Ise?', meaning: 'Five? (She holds up five oranges.)', next: 'f5' },
+      f5: {
+        speaker: 'you',
+        text: 'Ee, biko.',
+        meaning: 'Yes, please.',
+        choices: [
+          { text: 'Ee, biko.', meaning: 'Yes, please.', correct: true, feedback: 'Ee is yes, and biko makes it polite.', next: 'f6' },
+          { text: 'Mba.', meaning: 'No.', correct: false, feedback: 'Mba is no, but you want the oranges.', next: 'f5x' },
+          { text: 'Atọ.', meaning: 'Three.', correct: false, feedback: 'Atọ is three. You want the five she is holding.', next: 'f6' },
+        ],
+      },
+      f5x: { speaker: 'npc', text: 'Mba? Ise?', meaning: 'No? Five?', next: 'f5' },
+      f6: { speaker: 'npc', text: 'Ọ bụ naịra narị ise.', meaning: "It's five hundred naira. (She says it very fast.)", next: 'f7' },
+      f7: {
+        speaker: 'you',
+        text: 'Biko, kwuo ya ọzọ. Jiri nwayọọ.',
+        meaning: 'Please say it again. Slowly.',
+        choices: [
+          { text: 'Biko, kwuo ya ọzọ. Jiri nwayọọ.', meaning: 'Please say it again. Slowly.', correct: true, feedback: 'The two lines that save every beginner: say it again, slowly.', next: 'f8' },
+          { text: 'Ee.', meaning: 'Yes.', correct: false, feedback: "You'd be agreeing to a price you didn't catch. Ask her to repeat it.", next: 'f8' },
+          { text: 'Nnọọ.', meaning: 'Welcome.', correct: false, feedback: 'Nnọọ is what she says to you when you arrive.', next: 'f8' },
+        ],
+      },
+      f8: { speaker: 'npc', text: 'Narị ise.', meaning: 'Five hundred. (Slowly this time.)', next: 'f9' },
+      f9: {
+        speaker: 'you',
+        text: 'Daalụ nke ukwuu. Ka ọ dị.',
+        meaning: 'Thank you very much. Goodbye.',
+        choices: [
+          { text: 'Daalụ nke ukwuu. Ka ọ dị.', meaning: 'Thank you very much. Goodbye.', correct: true, feedback: 'Thanks and goodbye in one go.', next: 'f10' },
+          { text: 'Aghọtaghị m.', meaning: "I don't understand.", correct: false, feedback: 'You did understand this time! Thank her and say goodbye.', next: 'f10' },
+          { text: 'Kedu ka ị mere?', meaning: 'How are you?', correct: false, feedback: 'You already asked that. Now thank her and leave.', next: 'f10' },
+        ],
+      },
+      f10: { speaker: 'npc', text: 'Ọ dị mma. Ka ọ dị!', meaning: 'Good. Goodbye!', end: true },
+    },
+  },
   // ── 1. Greeting an elder ──────────────────────────────────────────
   {
     id: 'ig-d-elder-gate',

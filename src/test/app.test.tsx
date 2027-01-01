@@ -20,7 +20,9 @@ async function walkSession(maxClicks = 400) {
     if (screen.queryByText(/How did that feel/)) return true;
     // quiz options: answer the first one
     const opt = document.querySelector('.opt:not(.right):not(.wrong):not(.dim)') as HTMLElement | null;
-    const chatChoice = document.querySelector('.choice-main') as HTMLElement | null;
+    // Chat replies are shuffled, so try them in turn.
+    const chatChoices = [...document.querySelectorAll('.choice-main')] as HTMLElement[];
+    const chatChoice = chatChoices.length ? chatChoices[i % chatChoices.length] : null;
     let clicked = false;
     for (const re of order) {
       const els = screen.queryAllByText(re);

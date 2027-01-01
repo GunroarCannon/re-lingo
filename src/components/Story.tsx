@@ -1,3 +1,4 @@
+import { kanaShare, toRomaji } from '../lib/romaji';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { LangId, ReadingPassage, Story } from '../content/types';
@@ -189,6 +190,9 @@ export function QuizBlock({ questions, onDone }: { questions: { q: string; optio
 export function ReadingPlayer({ lang, reading, onDone }: { lang: LangId; reading: ReadingPassage; onDone: (right: number, total: number) => void }) {
   const [showEn, setShowEn] = useState(false);
   const [quiz, setQuiz] = useState(false);
+  // Kana you haven't learned yet: offer romaji under each sentence, so the text is still usable.
+  const [share] = useState(() => (lang === 'ja' ? kanaShare(reading.text) : 1));
+  const [romaji, setRomaji] = useState(false);
   if (quiz) return <QuizBlock questions={reading.questions} onDone={onDone} />;
   const sentences = reading.text.split(/(?<=[。！？.!?])\s*/).filter(Boolean);
   return (
@@ -200,10 +204,16 @@ export function ReadingPlayer({ lang, reading, onDone }: { lang: LangId; reading
         <span className="pill">Level {reading.level}</span>
       </div>
       <div className="hint">Tap a sentence to hear it. Read it twice: once for the gist, once for detail.</div>
+      {lang === 'ja' && share < 0.9 && (
+        <div className="hint">
+          You know {Math.round(share * 100)}% of the kana here. Sound out the ones you know, and turn on romaji help for the rest.
+        </div>
+      )}
       <div className={`reading-text lang-${lang}`} lang={lang}>
         {sentences.map((s, i) => (
           <motion.button key={i} className="sentence" whileTap={{ scale: 0.98 }} onClick={() => say(lineOpts(lang, s))}>
             <Ruby lang={lang} text={s} />
+            {romaji && <span className="reading-romaji">{toRomaji(s)}</span>}
           </motion.button>
         ))}
       </div>
@@ -212,6 +222,11 @@ export function ReadingPlayer({ lang, reading, onDone }: { lang: LangId; reading
         <Btn kind="soft" onClick={() => setShowEn(!showEn)}>
           {showEn ? 'Hide English' : 'Show English'}
         </Btn>
+        {lang === 'ja' && (
+          <Btn kind="soft" onClick={() => setRomaji(!romaji)}>
+            {romaji ? 'Hide romaji' : 'Romaji help'}
+          </Btn>
+        )}
       </div>
       {showEn && <div className="translation">{reading.translation}</div>}
       <Btn big kind="good" onClick={() => (stopAll(), setQuiz(true))}>

@@ -74,3 +74,13 @@ it('stops a sound sequence when it is cancelled', async () => {
   expect(await p).toBe(false);
   expect(ran).toEqual([1, 2]);
 });
+
+import { toRomaji } from '../lib/romaji';
+it('turns kana and furigana into romaji for reading help', () => {
+  expect(toRomaji('わたしは まりです。')).toBe('watashi wa maridesu.');
+  expect(toRomaji('パンを たべます。')).toBe('pan o tabemasu.');
+  expect(toRomaji('きょう')).toBe('kyou');
+  expect(toRomaji('がっこう')).toBe('gakkou');
+  expect(toRomaji('コーヒー')).toBe('koohii');
+  expect(toRomaji('日本[にほん]')).toBe('nihon');
+});
