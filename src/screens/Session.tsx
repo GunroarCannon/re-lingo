@@ -281,7 +281,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
         <b>{labelOf(step.id, lang, step.label)}</b>
         {step.id !== 'checkin' && (
           <>
-            <span className={`step-time ${timeUp ? 'up' : ''}`}>{timeUp ? 'time’s up' : `${Math.ceil(stepLeft / 60)} min`}</span>
+            <span className={`step-time ${timeUp ? 'up' : ''}`}>{timeUp ? 'time’s up' : stepLeft <= 0 ? 'nearly done' : `${Math.ceil(stepLeft / 60)} min`}</span>
             <button className="chip small" onClick={next}>
               Skip →
             </button>
@@ -772,7 +772,8 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
                 setTasks((ts) => {
                   // Comes back a few questions later, before the next Read-words step.
                   const end = ts.findIndex((t, j) => j > ti && t.t === 'kanaread');
-                  const at = Math.min(ti + 4, end < 0 ? ts.length : end);
+                  // If the Read step is right ahead, the miss waits until after it instead of coming straight back.
+                  const at = end >= 0 && end - ti < 3 ? Math.min(ti + 4, ts.length) : Math.min(ti + 4, end < 0 ? ts.length : end);
                   return [...ts.slice(0, at), { ...task, retry: true }, ...ts.slice(at)];
                 });
               go();
