@@ -524,8 +524,8 @@ export function ChatsList({ lang, onBack }: { lang: LangId; onBack: () => void }
           <Card key={d.id} className={`list-row ${levelOk(lang, d.level, unitLevel) ? '' : 'locked'}`} onClick={() => setOpen(d)}>
             <Sprite emoji={d.scene} size={46} />
             <div className="grow">
-              <b>{d.title}</b>
-              <div className="hint">{d.intro}</div>
+              <b><Ruby lang={lang} text={d.title} /></b>
+              <div className="hint"><Ruby lang={lang} text={d.intro} /></div>
             </div>
             <span className="pill">{prog.doneDialogues.includes(d.id) ? <Check size={14} /> : `L${d.level}`}</span>
           </Card>
@@ -679,9 +679,9 @@ export function Library({ lang, onBack }: { lang: LangId; onBack: () => void }) 
         {tab === 'g' &&
           grammar.map((g) => (
             <Card key={g.id}>
-              <b>{g.title}</b>
-              <div className={`pattern lang-${lang}`} lang={lang}>{g.pattern}</div>
-              <p className="hint">{g.explanation}</p>
+              <b><Ruby lang={lang} text={g.title} /></b>
+              <div className={`pattern lang-${lang}`} lang={lang}><Ruby lang={lang} text={g.pattern} /></div>
+              <p className="hint"><Ruby lang={lang} text={g.explanation} /></p>
               {g.examples.map((e, i) => (
                 <div key={i} className="example-row">
                   <TText lang={lang} text={e.text} romaji={e.romaji} meaning={e.meaning} size="sm" forceMeaning />

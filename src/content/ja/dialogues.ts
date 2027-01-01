@@ -42,21 +42,21 @@ export const dialogues: Dialogue[] = [
     nodes: {
       n1: npc('いらっしゃいませ。', 'Irasshaimase.', 'Welcome!', 'y1'),
       y1: you(
-        opt('これをお願[ねが]いします。', 'Kore o onegai shimasu.', 'These, please.', true, 'Putting your items down with これをお願いします is perfect.', 'n2'),
+        opt('これをお願[ねが]いします。', 'Kore o onegai shimasu.', 'These, please.', true, 'Putting your items down with これをお願[ねが]いします is perfect.', 'n2'),
         opt('いらっしゃいませ。', 'Irasshaimase.', 'Welcome!', false, 'That\'s what staff say to customers — you don\'t say it back.', 'n1b'),
         opt('さようなら。', 'Sayōnara.', 'Goodbye.', false, 'You just arrived! That\'s a farewell.', 'n1b'),
       ),
       n1b: npc('…はい？', '…Hai?', '…Sorry? (The clerk looks puzzled.)', 'y1'),
       n2: npc('おにぎりは温[あたた]めますか。', 'Onigiri wa atatamemasu ka?', 'Shall I heat the onigiri?', 'y2'),
       y2: you(
-        opt('はい、お願[ねが]いします。', 'Hai, onegai shimasu.', 'Yes, please.', true, 'お願いします accepts a service politely.', 'n3'),
-        opt('はい、ください。', 'Hai, kudasai.', 'Yes, give me.', false, 'ください asks to be handed an item. For a service like heating, use お願いします.', 'n3'),
-        opt('温[あたた]めます。', 'Atatamemasu.', 'I will heat it.', false, 'That says YOU will heat it. Just answer はい、お願いします.', 'n3'),
+        opt('はい、お願[ねが]いします。', 'Hai, onegai shimasu.', 'Yes, please.', true, 'お願[ねが]いします accepts a service politely.', 'n3'),
+        opt('はい、ください。', 'Hai, kudasai.', 'Yes, give me.', false, 'ください asks to be handed an item. For a service like heating, use お願[ねが]いします.', 'n3'),
+        opt('温[あたた]めます。', 'Atatamemasu.', 'I will heat it.', false, 'That says YOU will heat it. Just answer はい、お願[ねが]いします.', 'n3'),
       ),
       n3: npc('袋[ふくろ]はご利用[りよう]ですか。', 'Fukuro wa goriyō desu ka?', 'Will you need a bag?', 'y3'),
       y3: you(
         opt('いいえ、大丈夫[だいじょうぶ]です。', 'Iie, daijōbu desu.', 'No, I\'m fine.', true, 'The everyday polite "no thanks". Bags cost a few yen.', 'n4'),
-        opt('いいえ、違[ちが]います。', 'Iie, chigaimasu.', 'No, that\'s wrong.', false, '違います corrects a fact — it doesn\'t decline an offer.', 'n4'),
+        opt('いいえ、違[ちが]います。', 'Iie, chigaimasu.', 'No, that\'s wrong.', false, '違[ちが]います corrects a fact — it doesn\'t decline an offer.', 'n4'),
         opt('袋[ふくろ]です。', 'Fukuro desu.', 'It\'s a bag.', false, 'That only says "It is a bag."', 'n4'),
       ),
       n4: npc('三百五十円[さんびゃくごじゅうえん]です。', 'Sanbyaku gojū en desu.', 'That\'s 350 yen.', 'y4'),
@@ -135,8 +135,8 @@ export const dialogues: Dialogue[] = [
       ),
       n2: npc('スミス様[さま]ですね。二泊[にはく]でよろしいですか。', 'Sumisu-sama desu ne. Nihaku de yoroshii desu ka?', 'Ms/Mr Smith. Two nights, correct?', 'y2'),
       y2: you(
-        opt('はい、二泊[にはく]です。', 'Hai, nihaku desu.', 'Yes, two nights.', true, '〜泊 counts nights at a hotel.', 'n3'),
-        opt('はい、二人[ふたり]です。', 'Hai, futari desu.', 'Yes, two people.', false, '二人 means two people; 二泊 means two nights.', 'n3'),
+        opt('はい、二泊[にはく]です。', 'Hai, nihaku desu.', 'Yes, two nights.', true, '〜泊[はく] counts nights at a hotel.', 'n3'),
+        opt('はい、二人[ふたり]です。', 'Hai, futari desu.', 'Yes, two people.', false, '二人[ふたり] means two people; 二泊[にはく] means two nights.', 'n3'),
         opt('二時[にじ]です。', 'Niji desu.', 'It\'s two o\'clock.', false, 'That\'s a time, not a length of stay.', 'n3'),
       ),
       n3: npc('パスポートをお願[ねが]いします。', 'Pasupōto o onegai shimasu.', 'Your passport, please.', 'y3'),
@@ -172,21 +172,21 @@ export const dialogues: Dialogue[] = [
     nodes: {
       n1: npc('いらっしゃいませ！何名様[なんめいさま]ですか。', 'Irasshaimase! Nanmei-sama desu ka?', 'Welcome! How many?', 'y1'),
       y1: you(
-        opt('一人[ひとり]です。', 'Hitori desu.', 'Just one.', true, '一人 is the counter for one person.', 'n2'),
-        opt('一[ひと]つです。', 'Hitotsu desu.', 'One (thing).', false, '一つ counts things. People use 一人.', 'n2'),
+        opt('一人[ひとり]です。', 'Hitori desu.', 'Just one.', true, '一人[ひとり] is the counter for one person.', 'n2'),
+        opt('一[ひと]つです。', 'Hitotsu desu.', 'One (thing).', false, '一[ひと]つ counts things. People use 一人[ひとり].', 'n2'),
         opt('一時[いちじ]です。', 'Ichiji desu.', 'It\'s one o\'clock.', false, 'That\'s the time, not the number of people.', 'n2'),
       ),
       n2: npc('カウンター席[せき]へどうぞ。ご注文[ちゅうもん]は？', 'Kauntā-seki e dōzo. Go-chūmon wa?', 'Please take a counter seat. What would you like?', 'y2'),
       y2: you(
-        opt('しょうゆラーメンを一[ひと]つお願[ねが]いします。', 'Shōyu rāmen o hitotsu onegai shimasu.', 'One soy-sauce ramen, please.', true, 'Item を number お願いします — the ordering formula.', 'n3'),
-        opt('しょうゆラーメンが食[た]べます。', 'Shōyu rāmen ga tabemasu.', 'Soy ramen eats.', false, 'This needs を, and "I eat" isn\'t an order. Use をお願いします.', 'n3'),
+        opt('しょうゆラーメンを一[ひと]つお願[ねが]いします。', 'Shōyu rāmen o hitotsu onegai shimasu.', 'One soy-sauce ramen, please.', true, 'Item を number お願[ねが]いします — the ordering formula.', 'n3'),
+        opt('しょうゆラーメンが食[た]べます。', 'Shōyu rāmen ga tabemasu.', 'Soy ramen eats.', false, 'This needs を, and "I eat" isn\'t an order. Use をお願[ねが]いします.', 'n3'),
         opt('しょうゆラーメンはどこですか。', 'Shōyu rāmen wa doko desu ka?', 'Where is the soy ramen?', false, 'It\'s on its way once you order it!', 'n3'),
       ),
       n3: npc('麺[めん]の硬[かた]さはどうしますか。', 'Men no katasa wa dō shimasu ka?', 'How firm would you like your noodles?', 'y3'),
       y3: you(
-        opt('普通[ふつう]でお願[ねが]いします。', 'Futsū de onegai shimasu.', 'Regular, please.', true, '普通で is the safe choice. Firm is 硬めで, soft is 柔らかめで.', 'n4'),
+        opt('普通[ふつう]でお願[ねが]いします。', 'Futsū de onegai shimasu.', 'Regular, please.', true, '普通[ふつう]で is the safe choice. Firm is 硬[かた]めで, soft is 柔らかめで.', 'n4'),
         opt('はい。', 'Hai.', 'Yes.', false, 'It\'s a "how" question, so はい doesn\'t answer it.', 'n4'),
-        opt('硬[かた]いです。', 'Katai desu.', 'It\'s hard.', false, 'That describes something. To order, say 硬めでお願いします.', 'n4'),
+        opt('硬[かた]いです。', 'Katai desu.', 'It\'s hard.', false, 'That describes something. To order, say 硬[かた]めでお願[ねが]いします.', 'n4'),
       ),
       n4: npc('お待[ま]たせしました！熱[あつ]いので気[き]をつけてください。', 'Omatase shimashita! Atsui node ki o tsukete kudasai.', 'Sorry for the wait! It\'s hot, so be careful.', 'y4'),
       y4: you(
@@ -215,13 +215,13 @@ export const dialogues: Dialogue[] = [
     nodes: {
       n1: npc('いらっしゃいませ。何[なに]かお探[さが]しですか。', 'Irasshaimase. Nanika o-sagashi desu ka?', 'Welcome. Are you looking for anything?', 'y1'),
       y1: you(
-        opt('はい、白[しろ]いシャツを探[さが]しています。', 'Hai, shiroi shatsu o sagashite imasu.', 'Yes, I\'m looking for a white shirt.', true, '〜を探しています, "I\'m looking for…", is ideal in shops.', 'n2'),
-        opt('白[しろ]いのシャツをください。', 'Shiroi no shatsu o kudasai.', 'White-of shirt, please.', false, 'No の between an い-adjective and its noun: 白いシャツ.', 'n2'),
+        opt('はい、白[しろ]いシャツを探[さが]しています。', 'Hai, shiroi shatsu o sagashite imasu.', 'Yes, I\'m looking for a white shirt.', true, '〜を探[さが]しています, "I\'m looking for…", is ideal in shops.', 'n2'),
+        opt('白[しろ]いのシャツをください。', 'Shiroi no shatsu o kudasai.', 'White-of shirt, please.', false, 'No の between an い-adjective and its noun: 白[しろ]いシャツ.', 'n2'),
         opt('いいえ、シャツを探[さが]しています。', 'Iie, shatsu o sagashite imasu.', 'No, I\'m looking for a shirt.', false, 'Starting with いいえ contradicts what you say next.', 'n2'),
       ),
       n2: npc('こちらはいかがですか。', 'Kochira wa ikaga desu ka?', 'How about this one?', 'y2'),
       y2: you(
-        opt('ちょっと大[おお]きいですね。もっと小[ちい]さいのはありますか。', 'Chotto ōkii desu ne. Motto chiisai no wa arimasu ka?', 'It\'s a bit big. Do you have a smaller one?', true, '小さいの = "a small one". Very natural.', 'n3'),
+        opt('ちょっと大[おお]きいですね。もっと小[ちい]さいのはありますか。', 'Chotto ōkii desu ne. Motto chiisai no wa arimasu ka?', 'It\'s a bit big. Do you have a smaller one?', true, '小[ちい]さいの = "a small one". Very natural.', 'n3'),
         opt('ちょっと大[おお]きいなです。', 'Chotto ōkii na desu.', 'It\'s a bit big (wrong form).', false, 'い-adjectives never take な before です.', 'n3'),
         opt('大[おお]きくないです。小[ちい]さいのはありますか。', 'Ōkikunai desu. Chiisai no wa arimasu ka?', 'It\'s not big. Do you have a smaller one?', false, 'If it isn\'t big, why ask for a smaller one?', 'n3'),
       ),
@@ -263,7 +263,7 @@ export const dialogues: Dialogue[] = [
       ),
       n1: npc('はい、どうしましたか。', 'Hai, dō shimashita ka?', 'Yes, how can I help?', 'y2'),
       y2: you(
-        opt('浅草[あさくさ]へはどうやって行[い]きますか。', 'Asakusa e wa dō yatte ikimasu ka?', 'How do I get to Asakusa?', true, 'どうやって行きますか asks for the route.', 'n2'),
+        opt('浅草[あさくさ]へはどうやって行[い]きますか。', 'Asakusa e wa dō yatte ikimasu ka?', 'How do I get to Asakusa?', true, 'どうやって行[い]きますか asks for the route.', 'n2'),
         opt('浅草[あさくさ]はどうですか。', 'Asakusa wa dō desu ka?', 'How is Asakusa?', false, 'That asks for an opinion of Asakusa.', 'n2'),
         opt('浅草[あさくさ]に来[き]ました。', 'Asakusa ni kimashita.', 'I came to Asakusa.', false, 'That says you\'ve already arrived.', 'n2'),
       ),
@@ -287,7 +287,7 @@ export const dialogues: Dialogue[] = [
       ),
       n5: npc('いいえ、乗[の]り換[か]えなしで行[い]けますよ。', 'Iie, norikae nashi de ikemasu yo.', 'No, you can go without changing.', 'y6'),
       y6: you(
-        opt('助[たす]かりました。ありがとうございます。', 'Tasukarimashita. Arigatō gozaimasu.', 'That really helped. Thank you.', true, '助かりました is a warm "you saved me".', 'n6'),
+        opt('助[たす]かりました。ありがとうございます。', 'Tasukarimashita. Arigatō gozaimasu.', 'That really helped. Thank you.', true, '助[たす]かりました is a warm "you saved me".', 'n6'),
         opt('どういたしまして。', 'Dō itashimashite.', 'You\'re welcome.', false, 'That\'s what the helper says, not you.', 'n6'),
         opt('行[い]ってきます。', 'Ittekimasu.', 'I\'m off!', false, 'That\'s for leaving home.', 'n6'),
       ),
@@ -312,7 +312,7 @@ export const dialogues: Dialogue[] = [
       ),
       n2: npc('土曜日[どようび]に花火大会[はなびたいかい]があるんだ。一緒[いっしょ]に行[い]かない？', 'Doyōbi ni hanabi taikai ga aru n da. Issho ni ikanai?', 'There\'s a fireworks festival on Saturday. Wanna go together?', 'y2'),
       y2: you(
-        opt('いいね！行[い]こう！', 'Ii ne! Ikō!', 'Sounds great! Let\'s go!', true, '行こう is the casual "let\'s go" (volitional form).', 'n3'),
+        opt('いいね！行[い]こう！', 'Ii ne! Ikō!', 'Sounds great! Let\'s go!', true, '行[い]こう is the casual "let\'s go" (volitional form).', 'n3'),
         opt('行[い]きません。', 'Ikimasen.', 'I won\'t go.', false, 'A flat polite refusal — sounds like a rejection.', 'n3'),
         opt('花火[はなび]を食[た]べたい！', 'Hanabi o tabetai!', 'I want to eat fireworks!', false, 'You can\'t eat fireworks!', 'n3'),
       ),
@@ -320,7 +320,7 @@ export const dialogues: Dialogue[] = [
       y3: you(
         opt('六時[ろくじ]はどう？', 'Rokuji wa dō?', 'How about six?', true, '〜はどう？ is a casual "how about…?"', 'n4'),
         opt('六時[ろくじ]でございます。', 'Rokuji de gozaimasu.', 'It is six o\'clock (very formal).', false, 'Way too formal for a friend.', 'n4'),
-        opt('六時間[ろくじかん]会[あ]おう。', 'Rokujikan aō.', 'Let\'s meet for six hours.', false, '六時間 means six HOURS. Six o\'clock is 六時.', 'n4'),
+        opt('六時間[ろくじかん]会[あ]おう。', 'Rokujikan aō.', 'Let\'s meet for six hours.', false, '六時間[ろくじかん] means six HOURS. Six o\'clock is 六時[ろくじ].', 'n4'),
       ),
       n4: npc('いいよ。駅[えき]の改札[かいさつ]で待[ま]ってるね。浴衣[ゆかた]、着[き]る？', 'Ii yo. Eki no kaisatsu de matteru ne. Yukata, kiru?', 'OK. I\'ll wait at the station ticket gates. Will you wear a yukata?', 'y4'),
       y4: you(
@@ -350,12 +350,12 @@ export const dialogues: Dialogue[] = [
       n1: npc('昨日[きのう]の映画[えいが]、どうだった？', 'Kinō no eiga, dō datta?', 'How was the movie yesterday?', 'y1'),
       y1: you(
         opt('めっちゃ面白[おもしろ]かった！', 'Metcha omoshirokatta!', 'It was SO good!', true, 'めっちゃ = "super" in casual speech.', 'n2'),
-        opt('面白[おもしろ]いでした。', 'Omoshiroi deshita.', 'It was interesting (wrong form).', false, 'The past of 面白い is 面白かった.', 'n2'),
+        opt('面白[おもしろ]いでした。', 'Omoshiroi deshita.', 'It was interesting (wrong form).', false, 'The past of 面白[おもしろ]い is 面白[おもしろ]かった.', 'n2'),
         opt('映画[えいが]を見[み]ることができる。', 'Eiga o miru koto ga dekiru.', 'I can watch movies.', false, 'That\'s about ability, not the film.', 'n2'),
       ),
       n2: npc('いいなあ。最後[さいご]、泣[な]いた？', 'Ii nā. Saigo, naita?', 'Lucky you. Did you cry at the end?', 'y2'),
       y2: you(
-        opt('ちょっと泣[な]いちゃった（笑[わら]）', 'Chotto naichatta (wara)', 'I cried a little, haha.', true, '〜ちゃった = "ended up doing"; （笑） works like "lol".', 'n3'),
+        opt('ちょっと泣[な]いちゃった（笑[わら]）', 'Chotto naichatta (wara)', 'I cried a little, haha.', true, '〜ちゃった = "ended up doing"; （笑[わら]） works like "lol".', 'n3'),
         opt('泣[な]かせた。', 'Nakaseta.', 'I made someone cry.', false, 'That\'s the causative: you made someone else cry!', 'n3'),
         opt('泣[な]かれた。', 'Nakareta.', 'Someone cried on me.', false, 'That\'s the passive — someone cried and it bothered you.', 'n3'),
       ),
@@ -367,13 +367,13 @@ export const dialogues: Dialogue[] = [
       ),
       n4: npc('私[わたし]も見[み]に行[い]こうかな。一人[ひとり]でも楽[たの]しめるかな？', 'Watashi mo mi ni ikō ka na. Hitori demo tanoshimeru ka na?', 'Maybe I\'ll go see it too. Would it be fun on my own?', 'y4'),
       y4: you(
-        opt('うん、一人[ひとり]でも絶対[ぜったい]楽[たの]しめるよ！', 'Un, hitori demo zettai tanoshimeru yo!', 'Yeah, you\'ll definitely enjoy it even alone!', true, 'Potential 楽しめる = "can enjoy".', 'n5'),
+        opt('うん、一人[ひとり]でも絶対[ぜったい]楽[たの]しめるよ！', 'Un, hitori demo zettai tanoshimeru yo!', 'Yeah, you\'ll definitely enjoy it even alone!', true, 'Potential 楽[たの]しめる = "can enjoy".', 'n5'),
         opt('一人[ひとり]で行[い]かなければならない。', 'Hitori de ikanakereba naranai.', 'You must go alone.', false, '"You must go alone" sounds harsh!', 'n5'),
-        opt('楽[たの]しみそう。', 'Tanoshimisō.', 'Looks enjoyment-ish.', false, 'Not natural — you\'d say 楽しそう (looks fun).', 'n5'),
+        opt('楽[たの]しみそう。', 'Tanoshimisō.', 'Looks enjoyment-ish.', false, 'Not natural — you\'d say 楽[たの]しそう (looks fun).', 'n5'),
       ),
       n5: npc('じゃあ週末[しゅうまつ]行[い]ってくる！ネタバレしないでね。', 'Jā shūmatsu itte kuru! Netabare shinaide ne.', 'Then I\'ll go this weekend! No spoilers, OK?', 'y5'),
       y5: you(
-        opt('わかった、絶対[ぜったい]言[い]わない！', 'Wakatta, zettai iwanai!', 'Got it, I won\'t say a thing!', true, 'Plain negative 言わない — a casual promise.', 'n6'),
+        opt('わかった、絶対[ぜったい]言[い]わない！', 'Wakatta, zettai iwanai!', 'Got it, I won\'t say a thing!', true, 'Plain negative 言[い]わない — a casual promise.', 'n6'),
         opt('言[い]わせない！', 'Iwasenai!', 'I won\'t let you say it!', false, 'Causative — "I won\'t let YOU speak"!', 'n6'),
         opt('ネタバレしてもいいよ。', 'Netabare shite mo ii yo.', 'It\'s fine to spoil it.', false, 'The opposite of what Mio asked.', 'n6'),
       ),
@@ -392,7 +392,7 @@ export const dialogues: Dialogue[] = [
     nodes: {
       n1: npc('今日[きょう]はどうしましたか。', 'Kyō wa dō shimashita ka?', 'What brings you in today?', 'y1'),
       y1: you(
-        opt('昨日[きのう]から喉[のど]が痛[いた]くて、熱[ねつ]もあります。', 'Kinō kara nodo ga itakute, netsu mo arimasu.', 'My throat has hurt since yesterday, and I have a fever too.', true, 'Te-form of 痛い (痛くて) links the symptoms.', 'n2'),
+        opt('昨日[きのう]から喉[のど]が痛[いた]くて、熱[ねつ]もあります。', 'Kinō kara nodo ga itakute, netsu mo arimasu.', 'My throat has hurt since yesterday, and I have a fever too.', true, 'Te-form of 痛[いた]い (痛[いた]くて) links the symptoms.', 'n2'),
         opt('喉[のど]が痛[いた]かったです。', 'Nodo ga itakatta desu.', 'My throat hurt.', false, 'Past only — it sounds like it\'s already better.', 'n2'),
         opt('熱[ねつ]がいます。', 'Netsu ga imasu.', 'A fever is (alive) here.', false, 'A fever is a thing: 熱があります.', 'n2'),
       ),
@@ -405,13 +405,13 @@ export const dialogues: Dialogue[] = [
       n3: npc('風邪[かぜ]のようですね。薬[くすり]を出[だ]しておきます。', 'Kaze no yō desu ne. Kusuri o dashite okimasu.', 'It seems to be a cold. I\'ll prescribe some medicine.', 'y3'),
       y3: you(
         opt('一日[いちにち]何回[なんかい]飲[の]めばいいですか。', 'Ichinichi nankai nomeba ii desu ka?', 'How many times a day should I take it?', true, '〜ばいいですか asks what you should do.', 'n4'),
-        opt('薬[くすり]を食[た]べますか。', 'Kusuri o tabemasu ka?', 'Do you eat medicine?', false, 'Medicine is "drunk" (飲む), and this asks the doctor.', 'n4'),
+        opt('薬[くすり]を食[た]べますか。', 'Kusuri o tabemasu ka?', 'Do you eat medicine?', false, 'Medicine is "drunk" (飲[の]む), and this asks the doctor.', 'n4'),
         opt('一日[いちにち]何回[なんかい]飲[の]まれますか。', 'Ichinichi nankai nomaremasu ka?', 'How many times a day do you (honoured) drink?', false, 'That asks about the doctor\'s own habits.', 'n4'),
       ),
       n4: npc('一日[いちにち]三回[さんかい]、食後[しょくご]に飲[の]んでください。二[に]、三日[さんにち]はゆっくり休[やす]んでくださいね。', 'Ichinichi sankai, shokugo ni nonde kudasai. Ni-sannichi wa yukkuri yasunde kudasai ne.', 'Three times a day, after meals. And rest well for two or three days.', 'y4'),
       y4: you(
         opt('仕事[しごと]を休[やす]まなければなりませんか。', 'Shigoto o yasumanakereba narimasen ka?', 'Do I have to take time off work?', true, '〜なければなりませんか asks "must I…?"', 'n5'),
-        opt('仕事[しごと]に休[やす]みますか。', 'Shigoto ni yasumimasu ka?', 'Do I rest to work?', false, 'Use を: 仕事を休む = take time off work.', 'n5'),
+        opt('仕事[しごと]に休[やす]みますか。', 'Shigoto ni yasumimasu ka?', 'Do I rest to work?', false, 'Use を: 仕事[しごと]を休[やす]む = take time off work.', 'n5'),
         opt('仕事[しごと]は休[やす]みたくないでした。', 'Shigoto wa yasumitakunai deshita.', '(broken past form)', false, 'たくない + でした is wrong; it would be たくなかったです.', 'n5'),
       ),
       n5: npc('できれば、明日[あした]まで休[やす]んだほうがいいですよ。', 'Dekireba, ashita made yasunda hō ga ii desu yo.', 'If you can, you\'d better rest until tomorrow.', 'y5'),
@@ -435,14 +435,14 @@ export const dialogues: Dialogue[] = [
     nodes: {
       n2: npc('どうぞ、おかけください。では、簡単[かんたん]に自己紹介[じこしょうかい]をお願[ねが]いします。', 'Dōzo, okake kudasai. Dewa, kantan ni jikoshōkai o onegai shimasu.', 'Please have a seat. Now, please introduce yourself briefly.', 'y2'),
       y2: you(
-        opt('アレックス・スミスと申[もう]します。大学[だいがく]で経済[けいざい]を勉強[べんきょう]しておりました。', 'Arekkusu Sumisu to mōshimasu. Daigaku de keizai o benkyō shite orimashita.', 'My name is Alex Smith. I studied economics at university.', true, '申します and しておりました are humble forms — ideal here.', 'n3'),
+        opt('アレックス・スミスと申[もう]します。大学[だいがく]で経済[けいざい]を勉強[べんきょう]しておりました。', 'Arekkusu Sumisu to mōshimasu. Daigaku de keizai o benkyō shite orimashita.', 'My name is Alex Smith. I studied economics at university.', true, '申[もう]します and しておりました are humble forms — ideal here.', 'n3'),
         opt('アレックスだよ。よろしく！', 'Arekkusu da yo. Yoroshiku!', 'I\'m Alex. Nice to meet ya!', false, 'Far too casual for an interview.', 'n3'),
         opt('アレックス様[さま]でいらっしゃいます。', 'Arekkusu-sama de irasshaimasu.', 'I am the honourable Alex.', false, 'Honorifics raise OTHER people — never use them about yourself.', 'n3'),
       ),
       n3: npc('なぜ弊社[へいしゃ]を志望[しぼう]されたのですか。', 'Naze heisha o shibō sareta no desu ka?', 'Why did you apply to our company?', 'y3'),
       y3: you(
-        opt('御社[おんしゃ]の製品[せいひん]を使[つか]って、感動[かんどう]したからです。', 'Onsha no seihin o tsukatte, kandō shita kara desu.', 'Because I used your company\'s products and was impressed.', true, '御社 = "your company" in speech; から gives the reason.', 'n4'),
-        opt('弊社[へいしゃ]の製品[せいひん]が好[す]きだからです。', 'Heisha no seihin ga suki da kara desu.', 'Because I like our (humble) company\'s products.', false, '弊社 means OUR company. For theirs, say 御社.', 'n4'),
+        opt('御社[おんしゃ]の製品[せいひん]を使[つか]って、感動[かんどう]したからです。', 'Onsha no seihin o tsukatte, kandō shita kara desu.', 'Because I used your company\'s products and was impressed.', true, '御社[おんしゃ] = "your company" in speech; から gives the reason.', 'n4'),
+        opt('弊社[へいしゃ]の製品[せいひん]が好[す]きだからです。', 'Heisha no seihin ga suki da kara desu.', 'Because I like our (humble) company\'s products.', false, '弊社[へいしゃ] means OUR company. For theirs, say 御社[おんしゃ].', 'n4'),
         opt('給料[きゅうりょう]が高[たか]いはずだからです。', 'Kyūryō ga takai hazu da kara desu.', 'Because the salary should be high.', false, 'Leading with money makes a poor impression.', 'n4'),
       ),
       n4: npc('日本語[にほんご]はどのくらい話[はな]せますか。', 'Nihongo wa dono kurai hanasemasu ka?', 'How well can you speak Japanese?', 'y4'),
@@ -459,7 +459,7 @@ export const dialogues: Dialogue[] = [
       ),
       n6: npc('いい質問[しつもん]ですね。業界[ぎょうかい]のニュースを読[よ]んでおくといいですよ。本日[ほんじつ]はありがとうございました。', 'Ii shitsumon desu ne. Gyōkai no nyūsu o yonde oku to ii desu yo. Honjitsu wa arigatō gozaimashita.', 'Good question. It would help to read up on industry news. Thank you for coming today.', 'y6'),
       y6: you(
-        opt('本日[ほんじつ]はお忙[いそが]しいところ、ありがとうございました。', 'Honjitsu wa o-isogashii tokoro, arigatō gozaimashita.', 'Thank you for your time today despite your busy schedule.', true, 'お忙しいところ is a polished thank-you.', 'n7'),
+        opt('本日[ほんじつ]はお忙[いそが]しいところ、ありがとうございました。', 'Honjitsu wa o-isogashii tokoro, arigatō gozaimashita.', 'Thank you for your time today despite your busy schedule.', true, 'お忙[いそが]しいところ is a polished thank-you.', 'n7'),
         opt('じゃあね！', 'Jā ne!', 'See ya!', false, 'Casual goodbye — not for an interview.', 'n7'),
         opt('どういたしまして。', 'Dō itashimashite.', 'You\'re welcome.', false, 'You\'re the one who should be thanking them.', 'n7'),
       ),

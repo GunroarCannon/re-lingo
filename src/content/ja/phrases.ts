@@ -26,7 +26,7 @@ export const phrasesByUnit: Phrase[][] = [
     ['douitashimashite', 'どういたしまして。', 'Dō itashimashite.', 'You\'re welcome.', 'greeting', 'A bit formal; a light いえいえ is more common in daily life.'],
     ['iieiie', 'いえいえ。', 'Ie ie.', 'Oh no, not at all.', 'aizuchi', 'Waves off thanks or a compliment.'],
     ['hajimemashite', 'はじめまして。', 'Hajimemashite.', 'Nice to meet you. (first meeting)', 'self-intro', 'Only the first time you meet someone.', 'for the first time'],
-    ['watashi-wa-alex', '私[わたし]はアレックスです。', 'Watashi wa Arekkusu desu.', 'I\'m Alex.', 'self-intro', 'Swap in your own name. People often drop 私は entirely.', 'I [topic] Alex am'],
+    ['watashi-wa-alex', '私[わたし]はアレックスです。', 'Watashi wa Arekkusu desu.', 'I\'m Alex.', 'self-intro', 'Swap in your own name. People often drop 私[わたし]は entirely.', 'I [topic] Alex am'],
     ['yoroshiku', 'よろしくお願[ねが]いします。', 'Yoroshiku onegai shimasu.', 'Nice to meet you. / I look forward to working with you.', 'self-intro,polite', 'Ends almost every introduction. Casual: よろしく！', 'well please-do-for-me'],
     ['jaa-mata', 'じゃあ、また。', 'Jā, mata.', 'See you later.', 'greeting,casual', 'Polite: では、また.', 'well then, again'],
   ]),
@@ -38,7 +38,7 @@ export const phrasesByUnit: Phrase[][] = [
     ['kore-kudasai', 'これをください。', 'Kore o kudasai.', 'This one, please.', 'shopping,request', 'Point and say it — works in any shop.', 'this [object] please give'],
     ['omizu-kudasai', 'お水[みず]をください。', 'Omizu o kudasai.', 'Water, please.', 'restaurant,request'],
     ['hai-sou-desu', 'はい、そうです。', 'Hai, sō desu.', 'Yes, that\'s right.', 'aizuchi', undefined, 'yes, so it is'],
-    ['iie-chigaimasu', 'いいえ、違[ちが]います。', 'Iie, chigaimasu.', 'No, that\'s not right.', 'survival', 'Corrects a fact. To decline an offer, use 大丈夫です instead.', 'no, it differs'],
+    ['iie-chigaimasu', 'いいえ、違[ちが]います。', 'Iie, chigaimasu.', 'No, that\'s not right.', 'survival', 'Corrects a fact. To decline an offer, use 大丈夫[だいじょうぶ]です instead.', 'no, it differs'],
     ['sou-desu-ne', 'そうですね。', 'Sō desu ne.', 'That\'s true. / Let me see…', 'aizuchi', 'Agrees softly, or buys time while you think.'],
   ]),
   // Unit 3
@@ -49,8 +49,8 @@ export const phrasesByUnit: Phrase[][] = [
     ['yukkuri', 'ゆっくり話[はな]してください。', 'Yukkuri hanashite kudasai.', 'Please speak slowly.', 'learner', undefined, 'slowly speak please'],
     ['wakarimashita', 'わかりました。', 'Wakarimashita.', 'Got it. / Understood.', 'learner,aizuchi', 'Past tense because you have just understood.'],
     ['wakarimasen', 'わかりません。', 'Wakarimasen.', 'I don\'t understand.', 'learner', 'Softer: ちょっとわかりません.'],
-    ['chotto-matte', 'ちょっと待[ま]ってください。', 'Chotto matte kudasai.', 'Please wait a moment (polite).', 'request', 'Casual: ちょっと待って！'],
-    ['nihongo-de-nan', 'これは日本語[にほんご]で何[なん]ですか。', 'Kore wa nihongo de nan desu ka?', 'What is this called in Japanese?', 'learner,question', 'Swap これ for an English word: "Apple" は日本語で何ですか.', 'this [topic] Japanese in what is [?]'],
+    ['chotto-matte', 'ちょっと待[ま]ってください。', 'Chotto matte kudasai.', 'Please wait a moment (polite).', 'request', 'Casual: ちょっと待[ま]って！'],
+    ['nihongo-de-nan', 'これは日本語[にほんご]で何[なん]ですか。', 'Kore wa nihongo de nan desu ka?', 'What is this called in Japanese?', 'learner,question', 'Swap これ for an English word: "Apple" は日本語[にほんご]で何ですか.', 'this [topic] Japanese in what is [?]'],
   ]),
   // Unit 4
   mk(2, [
@@ -68,7 +68,7 @@ export const phrasesByUnit: Phrase[][] = [
     ['koohii-hitotsu', 'コーヒーを一[ひと]つお願[ねが]いします。', 'Kōhī o hitotsu onegai shimasu.', 'One coffee, please.', 'restaurant,request', 'Number + counter goes right before the verb.', 'coffee [object] one please'],
     ['menyuu-onegai', 'メニューをお願[ねが]いします。', 'Menyū o onegai shimasu.', 'The menu, please.', 'restaurant,request'],
     ['osusume', 'おすすめは何[なん]ですか。', 'Osusume wa nan desu ka?', 'What do you recommend?', 'restaurant,question', undefined, 'recommendation [topic] what is [?]'],
-    ['koko-de-tabemasu', 'ここで食[た]べます。', 'Koko de tabemasu.', 'I\'ll eat here.', 'restaurant', 'Staff may ask 店内でお召し上がりですか (eating in?).', 'here at eat'],
+    ['koko-de-tabemasu', 'ここで食[た]べます。', 'Koko de tabemasu.', 'I\'ll eat here.', 'restaurant', 'Staff may ask 店内でお召[め]し上がりですか (eating in?).', 'here at eat'],
     ['mochikaeri', '持[も]ち帰[かえ]りで。', 'Mochikaeri de.', 'To go, please.', 'restaurant', 'テイクアウトで also works.', 'take-home with'],
     ['itadakimasu', 'いただきます。', 'Itadakimasu.', '(said before eating)', 'restaurant,manners', 'Literally "I humbly receive". Said even when alone.'],
     ['gochisousama', 'ごちそうさまでした。', 'Gochisōsama deshita.', 'Thank you for the meal. (after eating)', 'restaurant,manners', 'Say it to the host or the restaurant staff as you leave.'],
@@ -77,7 +77,7 @@ export const phrasesByUnit: Phrase[][] = [
   // Unit 6
   mk(3, [
     ['irasshaimase', 'いらっしゃいませ。', 'Irasshaimase.', 'Welcome! (staff greeting)', 'shopping,keigo', 'You don\'t need to reply — a small nod is fine.'],
-    ['fukuro-irimasen', '袋[ふくろ]はいりません。', 'Fukuro wa irimasen.', 'I don\'t need a bag.', 'shopping', '大丈夫です is an even softer way to decline.', 'bag [topic] not-needed'],
+    ['fukuro-irimasen', '袋[ふくろ]はいりません。', 'Fukuro wa irimasen.', 'I don\'t need a bag.', 'shopping', '大丈夫[だいじょうぶ]です is an even softer way to decline.', 'bag [topic] not-needed'],
     ['atatamemasu-ka', 'お弁当[べんとう]、温[あたた]めますか。', 'O-bentō, atatamemasu ka?', 'Shall I heat up your bento?', 'shopping', 'A classic konbini question from staff.'],
     ['hai-onegaishimasu', 'はい、お願[ねが]いします。', 'Hai, onegai shimasu.', 'Yes, please.', 'request', 'Accepts an offer of a service.'],
     ['kaado-de', 'カードでお願[ねが]いします。', 'Kādo de onegai shimasu.', 'By card, please.', 'shopping', 'Cash: 現金で (genkin de).', 'card by please'],
@@ -103,7 +103,7 @@ export const phrasesByUnit: Phrase[][] = [
     ['tsukue-no-ue', '机[つくえ]の上[うえ]にあります。', 'Tsukue no ue ni arimasu.', 'It\'s on the desk.', 'position', undefined, 'desk \'s top at exists'],
     ['neko-ga-imasu', '公園[こうえん]に猫[ねこ]がいます。', 'Kōen ni neko ga imasu.', 'There\'s a cat in the park.', 'position', 'います — cats are alive!'],
     ['chikaku-ni-konbini', 'この近[ちか]くにコンビニはありますか。', 'Kono chikaku ni konbini wa arimasu ka?', 'Is there a convenience store near here?', 'directions,question'],
-    ['nanmeisama', '何名様[なんめいさま]ですか。', 'Nanmei-sama desu ka?', 'How many in your party?', 'restaurant,keigo', 'What staff ask at the door. Answer with 一人です, 二人です….'],
+    ['nanmeisama', '何名様[なんめいさま]ですか。', 'Nanmei-sama desu ka?', 'How many in your party?', 'restaurant,keigo', 'What staff ask at the door. Answer with 一人[ひとり]です, 二人[ふたり]です….'],
     ['futari-desu', '二人[ふたり]です。', 'Futari desu.', 'Two people.', 'restaurant'],
     ['futatsu-kudasai', 'これを二[ふた]つください。', 'Kore o futatsu kudasai.', 'Two of these, please.', 'shopping,request'],
   ]),
@@ -111,7 +111,7 @@ export const phrasesByUnit: Phrase[][] = [
   mk(5, [
     ['totemo-kirei', 'とてもきれいですね。', 'Totemo kirei desu ne.', 'It\'s really beautiful, isn\'t it?', 'feeling', 'ね invites the listener to agree.'],
     ['chotto-takai', 'ちょっと高[たか]いです。', 'Chotto takai desu.', 'It\'s a bit expensive.', 'shopping'],
-    ['motto-yasui', 'もっと安[やす]いのはありますか。', 'Motto yasui no wa arimasu ka?', 'Do you have a cheaper one?', 'shopping,question', 'の here means "one": 安いの = a cheap one.', 'more cheap one [topic] exists [?]'],
+    ['motto-yasui', 'もっと安[やす]いのはありますか。', 'Motto yasui no wa arimasu ka?', 'Do you have a cheaper one?', 'shopping,question', 'の here means "one": 安[やす]いの = a cheap one.', 'more cheap one [topic] exists [?]'],
     ['chigau-iro', '違[ちが]う色[いろ]はありますか。', 'Chigau iro wa arimasu ka?', 'Do you have a different colour?', 'shopping,question'],
     ['amari-karakunai', 'あまり辛[から]くないです。', 'Amari karakunai desu.', 'It\'s not very spicy.', 'food', 'あまり + negative = "not very".'],
     ['oishikatta', 'おいしかったです。', 'Oishikatta desu.', 'That was delicious.', 'food,feeling', 'Past of おいしい: おいしかった.'],
@@ -126,7 +126,7 @@ export const phrasesByUnit: Phrase[][] = [
     ['onaka-suita', 'おなかがすきました。', 'Onaka ga sukimashita.', 'I\'m hungry.', 'food,feeling', 'Casual: おなかすいた.', 'stomach [subject] became-empty'],
     ['nodo-kawaita', 'のどが渇[かわ]きました。', 'Nodo ga kawakimashita.', 'I\'m thirsty.', 'food,feeling', undefined, 'throat [subject] dried'],
     ['nani-ga-suki', '何[なに]が好[す]きですか。', 'Nani ga suki desu ka?', 'What do you like?', 'question,feeling'],
-    ['sushi-daisuki', 'すしが大好[だいす]きです。', 'Sushi ga daisuki desu.', 'I love sushi.', 'food,feeling', '大好き = really like / love (for things and people).'],
+    ['sushi-daisuki', 'すしが大好[だいす]きです。', 'Sushi ga daisuki desu.', 'I love sushi.', 'food,feeling', '大好[だいす]き = really like / love (for things and people).'],
     ['okaikei', 'お会計[かいけい]お願[ねが]いします。', 'O-kaikei onegai shimasu.', 'The bill, please.', 'restaurant,request', 'You can also cross your index fingers to signal it.'],
   ]),
   // Unit 11
@@ -146,21 +146,21 @@ export const phrasesByUnit: Phrase[][] = [
     ['shichiji-ni-okimasu', '毎朝[まいあさ]七時[しちじ]に起[お]きます。', 'Maiasa shichiji ni okimasu.', 'I get up at seven every morning.', 'routine'],
     ['nani-o-shite-imasu', '今[いま]、何[なに]をしていますか。', 'Ima, nani o shite imasu ka?', 'What are you doing now?', 'routine,question'],
     ['terebi-o-mite-imasu', 'テレビを見[み]ています。', 'Terebi o mite imasu.', 'I\'m watching TV.', 'routine'],
-    ['tokyo-ni-sunde', '東京[とうきょう]に住[す]んでいます。', 'Tōkyō ni sunde imasu.', 'I live in Tokyo.', 'self-intro', '住む almost always appears as 住んでいます.'],
+    ['tokyo-ni-sunde', '東京[とうきょう]に住[す]んでいます。', 'Tōkyō ni sunde imasu.', 'I live in Tokyo.', 'self-intro', '住[す]む almost always appears as 住[す]んでいます.'],
     ['shawaa-ii-desuka', 'シャワーを浴[あ]びてもいいですか。', 'Shawā o abite mo ii desu ka?', 'May I take a shower?', 'routine,request', undefined, 'shower [object] bathe-even good is [?]'],
     ['otsukaresama', 'お疲[つか]れ様[さま]です。', 'Otsukaresama desu.', 'Thanks for your hard work. / Hi (at work).', 'work,greeting', 'Colleagues use it as a greeting and when someone finishes a task.'],
-    ['ittekimasu', '行[い]ってきます。', 'Ittekimasu.', 'I\'m off! (leaving home)', 'routine,greeting', 'The family answers 行ってらっしゃい.', 'go and come back'],
+    ['ittekimasu', '行[い]ってきます。', 'Ittekimasu.', 'I\'m off! (leaving home)', 'routine,greeting', 'The family answers 行[い]ってらっしゃい.', 'go and come back'],
     ['tadaima', 'ただいま。', 'Tadaima.', 'I\'m home!', 'routine,greeting', 'The family answers おかえり（なさい）.'],
   ]),
   // Unit 13
   mk(7, [
-    ['ogenki-desuka', 'お元気[げんき]ですか。', 'O-genki desu ka?', 'How are you? (polite)', 'greeting,polite', 'Polite pair of 元気？. Used when you haven\'t met in a while.'],
-    ['genki', '元気[げんき]？', 'Genki?', 'How are you? (casual)', 'greeting,casual', 'Casual pair of お元気ですか.'],
-    ['un-genki', 'うん、元気[げんき]だよ。', 'Un, genki da yo.', 'Yeah, I\'m good.', 'casual', 'Polite: はい、元気です.'],
+    ['ogenki-desuka', 'お元気[げんき]ですか。', 'O-genki desu ka?', 'How are you? (polite)', 'greeting,polite', 'Polite pair of 元気[げんき]？. Used when you haven\'t met in a while.'],
+    ['genki', '元気[げんき]？', 'Genki?', 'How are you? (casual)', 'greeting,casual', 'Casual pair of お元気[げんき]ですか.'],
+    ['un-genki', 'うん、元気[げんき]だよ。', 'Un, genki da yo.', 'Yeah, I\'m good.', 'casual', 'Polite: はい、元気[げんき]です.'],
     ['nani-shiteru', '何[なに]してる？', 'Nani shiteru?', 'What are you up to?', 'casual,question', 'Casual of 何をしていますか.'],
     ['itta-koto-ga', '日本[にほん]に行[い]ったことがありますか。', 'Nihon ni itta koto ga arimasu ka?', 'Have you ever been to Japan?', 'question,experience'],
     ['mada-nai-desu', 'まだないです。', 'Mada nai desu.', 'Not yet.', 'experience', 'Casual: まだない.'],
-    ['maji-de', 'マジで？', 'Maji de?', 'Seriously?', 'casual,aizuchi', 'Slang — only with friends. Polite: 本当ですか.'],
+    ['maji-de', 'マジで？', 'Maji de?', 'Seriously?', 'casual,aizuchi', 'Slang — only with friends. Polite: 本当[ほんとう]ですか.'],
     ['sou-nanda', 'そうなんだ。', 'Sō nan da.', 'Oh, really? / I see.', 'casual,aizuchi', 'Polite: そうなんですね.'],
   ]),
   // Unit 14
@@ -176,11 +176,11 @@ export const phrasesByUnit: Phrase[][] = [
   ]),
   // Unit 15
   mk(8, [
-    ['osaki-ni', 'お先[さき]に失礼[しつれい]します。', 'Osaki ni shitsurei shimasu.', 'Excuse me for leaving before you.', 'work,polite', 'Said when leaving work while others stay. Reply: お疲れ様です.', 'ahead rudeness do'],
+    ['osaki-ni', 'お先[さき]に失礼[しつれい]します。', 'Osaki ni shitsurei shimasu.', 'Excuse me for leaving before you.', 'work,polite', 'Said when leaving work while others stay. Reply: お疲[つか]れ様[さま]です.', 'ahead rudeness do'],
     ['oshigoto-wa', 'お仕事[しごと]は何[なに]をされていますか。', 'O-shigoto wa nani o sarete imasu ka?', 'What do you do for work?', 'work,question,polite', 'されて is a respectful form of して.'],
     ['kaisha-de-hataraite', '会社[かいしゃ]で働[はたら]いています。', 'Kaisha de hataraite imasu.', 'I work at a company.', 'work,self-intro'],
-    ['ikanakereba', 'もう行[い]かなければなりません。', 'Mō ikanakereba narimasen.', 'I have to go now.', 'polite', 'Polite pair of 行かなきゃ.'],
-    ['ikanakya', 'もう行[い]かなきゃ。', 'Mō ikanakya.', 'Gotta go.', 'casual', 'Casual pair of 行かなければなりません.'],
+    ['ikanakereba', 'もう行[い]かなければなりません。', 'Mō ikanakereba narimasen.', 'I have to go now.', 'polite', 'Polite pair of 行[い]かなきゃ.'],
+    ['ikanakya', 'もう行[い]かなきゃ。', 'Mō ikanakya.', 'Gotta go.', 'casual', 'Casual pair of 行[い]かなければなりません.'],
     ['eigo-hanasemasu', '英語[えいご]が話[はな]せますか。', 'Eigo ga hanasemasu ka?', 'Can you speak English?', 'learner,question'],
     ['sukoshi-hanasemasu', '日本語[にほんご]が少[すこ]し話[はな]せます。', 'Nihongo ga sukoshi hanasemasu.', 'I can speak a little Japanese.', 'learner'],
     ['yoroshiku-otsutae', 'よろしくお伝[つた]えください。', 'Yoroshiku otsutae kudasai.', 'Please give them my regards.', 'polite'],
@@ -199,12 +199,12 @@ export const phrasesByUnit: Phrase[][] = [
   // Unit 17
   mk(9, [
     ['shumi-wa', '趣味[しゅみ]は何[なん]ですか。', 'Shumi wa nan desu ka?', 'What are your hobbies?', 'hobby,question'],
-    ['eiga-o-miru-noga', '映画[えいが]を見[み]るのが好[す]きです。', 'Eiga o miru no ga suki desu.', 'I like watching movies.', 'hobby', 'Verb + のが好き = like doing.'],
+    ['eiga-o-miru-noga', '映画[えいが]を見[み]るのが好[す]きです。', 'Eiga o miru no ga suki desu.', 'I like watching movies.', 'hobby', 'Verb + のが好[す]き = like doing.'],
     ['kikinagara', '音楽[おんがく]を聞[き]きながら走[はし]ります。', 'Ongaku o kikinagara hashirimasu.', 'I run while listening to music.', 'hobby'],
     ['omoshirosou', '面白[おもしろ]そうですね。', 'Omoshirosō desu ne.', 'That sounds interesting.', 'aizuchi,hobby'],
     ['omoshiroi-rashii', 'このアニメ、面白[おもしろ]いらしいよ。', 'Kono anime, omoshiroi rashii yo.', 'I hear this anime is good.', 'hobby,casual'],
     ['shuumatsu-nani', '週末[しゅうまつ]は何[なに]をしましたか。', 'Shūmatsu wa nani o shimashita ka?', 'What did you do on the weekend?', 'small-talk,question'],
-    ['asobou-yo', '今度[こんど]一緒[いっしょ]に遊[あそ]ぼうよ。', 'Kondo issho ni asobō yo.', 'Let\'s hang out sometime.', 'plans,casual', 'Casual volitional form. Polite: 今度一緒に遊びましょう.'],
+    ['asobou-yo', '今度[こんど]一緒[いっしょ]に遊[あそ]ぼうよ。', 'Kondo issho ni asobō yo.', 'Let\'s hang out sometime.', 'plans,casual', 'Casual volitional form. Polite: 今度一緒に遊[あそ]びましょう.'],
     ['tanoshimi', '楽[たの]しみにしています。', 'Tanoshimi ni shite imasu.', 'I\'m looking forward to it.', 'plans,feeling'],
   ]),
   // Unit 18
@@ -213,14 +213,14 @@ export const phrasesByUnit: Phrase[][] = [
     ['atama-ga-itai', '頭[あたま]が痛[いた]いです。', 'Atama ga itai desu.', 'I have a headache.', 'health', undefined, 'head [subject] painful is'],
     ['netsu-ga-arimasu', '熱[ねつ]があります。', 'Netsu ga arimasu.', 'I have a fever.', 'health', undefined, 'fever [subject] exists'],
     ['kinou-kara', '昨日[きのう]からです。', 'Kinō kara desu.', 'Since yesterday.', 'health,time'],
-    ['kusuri-sankai', 'この薬[くすり]を一日[いちにち]三回[さんかい]飲[の]んでください。', 'Kono kusuri o ichinichi sankai nonde kudasai.', 'Take this medicine three times a day.', 'health', 'Medicine is "drunk" (飲む) in Japanese.'],
+    ['kusuri-sankai', 'この薬[くすり]を一日[いちにち]三回[さんかい]飲[の]んでください。', 'Kono kusuri o ichinichi sankai nonde kudasai.', 'Take this medicine three times a day.', 'health', 'Medicine is "drunk" (飲[の]む) in Japanese.'],
     ['odaijini', 'お大事[だいじ]に。', 'O-daiji ni.', 'Take care. / Get well soon.', 'health,polite'],
     ['saifu-nusumareta', '財布[さいふ]を盗[ぬす]まれました。', 'Saifu o nusumaremashita.', 'My wallet was stolen.', 'survival,grammar', 'Passive: something was done to you.'],
     ['yasumasete', '今日[きょう]は休[やす]ませてください。', 'Kyō wa yasumasete kudasai.', 'Please let me take today off.', 'work,polite', 'Causative + てください = please let me….'],
   ]),
   // Unit 19
   mk(10, [
-    ['shoushou-omachi', '少々[しょうしょう]お待[ま]ちください。', 'Shōshō omachi kudasai.', 'Please wait a moment (formal, said by staff).', 'keigo,shopping', 'Formal version of ちょっと待ってください.'],
+    ['shoushou-omachi', '少々[しょうしょう]お待[ま]ちください。', 'Shōshō omachi kudasai.', 'Please wait a moment (formal, said by staff).', 'keigo,shopping', 'Formal version of ちょっと待[ま]ってください.'],
     ['kashikomarimashita', 'かしこまりました。', 'Kashikomarimashita.', 'Certainly. (staff)', 'keigo', 'Humble "understood" — what staff say to customers.'],
     ['tanaka-san-irasshaimasu', '田中[たなか]さんはいらっしゃいますか。', 'Tanaka-san wa irasshaimasu ka?', 'Is Mr/Ms Tanaka in?', 'keigo,work,question'],
     ['to-moushimasu', '私[わたし]はアレックスと申[もう]します。', 'Watashi wa Arekkusu to mōshimasu.', 'My name is Alex. (humble)', 'keigo,self-intro'],

@@ -603,11 +603,11 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
       <Pop k="grammar">
         <div className="learn grammar-card">
           <div className="badge-new">PATTERN</div>
-          <h2>{grammar.title}</h2>
+          <h2><Ruby lang={lang} text={grammar.title} /></h2>
           <div className={`pattern lang-${lang}`} lang={lang}>
             <Ruby lang={lang} text={grammar.pattern} />
           </div>
-          <p>{grammar.explanation}</p>
+          <p><Ruby lang={lang} text={grammar.explanation} /></p>
           <div className="examples">
             {grammar.examples.map((e, i) => (
               <div key={i} className="example-row">

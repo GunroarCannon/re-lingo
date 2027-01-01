@@ -6,7 +6,7 @@ import { sfx } from '../lib/sfx';
 import { useSettings } from '../lib/store';
 import { canRecognize, recognize, similarity } from '../lib/speech';
 import { lineOpts, rubyToKana } from '../lib/packs';
-import { Btn, RecordCompare, SpeakBtn, Sprite, TText } from './ui';
+import { Btn, RecordCompare, Ruby, SpeakBtn, Sprite, TText } from './ui';
 import { Check, Ear, Lightbulb, Mic, Send } from './Icon';
 import { Mascot } from './Mascot';
 
@@ -129,8 +129,12 @@ export function ChatPlayer({
       <div className="chat-top">
         <Sprite emoji={dialogue.scene} size={40} />
         <div className="grow">
-          <b>{dialogue.title}</b>
-          <div className="hint">{dialogue.intro}</div>
+          <b>
+            <Ruby lang={lang} text={dialogue.title} />
+          </b>
+          <div className="hint">
+            <Ruby lang={lang} text={dialogue.intro} />
+          </div>
         </div>
         <button className={`chip small ${sf ? 'on' : ''}`} onClick={() => setSf(!sf)} title="Say each reply before seeing the options">
           <Mic size={16} /> Speak first
@@ -195,14 +199,14 @@ export function ChatPlayer({
             ))}
             {wrong && (
               <motion.div className="feedback bad" initial={{ scale: 0.8 }} animate={{ scale: 1 }}>
-                <Mascot mood="think" size={40} /> <span>{node.choices[wrong.i]?.meaning && <><b>That means “{node.choices[wrong.i].meaning}”.</b> </>}{wrong.fb ?? 'Try another one.'}</span>
+                <Mascot mood="think" size={40} /> <span>{node.choices[wrong.i]?.meaning && <><b>That means “{node.choices[wrong.i].meaning}”.</b> </>}<Ruby lang={lang} text={wrong.fb ?? 'Try another one.'} /></span>
               </motion.div>
             )}
           </motion.div>
         )}
         {node.speaker === 'you' && node.choices && said !== null && (
           <motion.div key={'s' + nodeId} className="chat-say" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-            <div className="feedback good"><Check size={18} /> {node.choices[said].feedback ?? 'Nice choice!'}</div>
+            <div className="feedback good"><Check size={18} /> <Ruby lang={lang} text={node.choices[said].feedback ?? 'Nice choice!'} /></div>
             <div className="q-instr">Now say it out loud:</div>
             <TText lang={lang} text={node.choices[said].text} romaji={node.choices[said].romaji} meaning={node.choices[said].meaning} size="md" center />
             <SpeakBtn opts={lineOpts(lang, node.choices[said].text, node.choices[said].reading)} />

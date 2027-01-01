@@ -309,8 +309,8 @@ export function QuizCard({ lang, item, mode, onAnswer, practice }: { lang: LangI
               <Mascot mood="think" size={48} />
               <div>
                 <TText lang={lang} text={itemText(item)} romaji={romajiOf(item)} meaning={itemMeaning(item)} forceMeaning />
-                {item.kind === 'k' && <div className="hint">{item.data.mnemonic}</div>}
-                {item.kind === 'j' && <div className="hint">{item.data.mnemonic}</div>}
+                {item.kind === 'k' && <div className="hint"><Ruby lang={lang} text={item.data.mnemonic} /></div>}
+                {item.kind === 'j' && <div className="hint"><Ruby lang={lang} text={item.data.mnemonic} /></div>}
               </div>
             </div>
           )}
@@ -385,7 +385,7 @@ export function LearnCard({ lang, item, onNext }: { lang: LangId; item: Item; on
         )
       )}
       <SpeakBtn opts={so} auto size="lg" />
-      {note && <div className="note"><Lightbulb size={16} /> {note}</div>}
+      {note && <div className="note"><Lightbulb size={16} /> <Ruby lang={lang} text={note} /></div>}
       {item.kind !== 'j' && (
         <>
           <div className="q-instr">Say it twice out loud, copying the sound.</div>
