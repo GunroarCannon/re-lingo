@@ -55,10 +55,12 @@ interface SavedSession {
   stats: Stats;
   logged: number; // minutes already written to the daily log
 }
-const SKEY = 'relingo.session';
+// Stored per language, so a Japanese session in between doesn't wipe a half-done Igbo one.
+const SKEY_OLD = 'relingo.session';
+const skey = (lang: LangId) => `relingo.session.${lang}`;
 const loadSaved = (lang: LangId): SavedSession | null => {
   try {
-    const s = JSON.parse(localStorage.getItem(SKEY) ?? 'null') as SavedSession | null;
+    const s = JSON.parse(localStorage.getItem(skey(lang)) ?? localStorage.getItem(SKEY_OLD) ?? 'null') as SavedSession | null;
     return s && s.date === today() && s.lang === lang && s.stepIdx < STEPS.length - 1 ? s : null;
   } catch {
     return null;
@@ -116,7 +118,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
     if (intro) return;
     const s: SavedSession = { date: today(), lang, stepIdx, elapsed, stats, logged: logged.current };
     try {
-      localStorage.setItem(SKEY, JSON.stringify(s));
+      localStorage.setItem(skey(lang), JSON.stringify(s));
     } catch {
       /* ignore */
     }
@@ -129,7 +131,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
         logStudy(m, 0);
         logged.current += m;
         try {
-          localStorage.setItem(SKEY, JSON.stringify({ date: today(), lang, stepIdx, elapsed, stats, logged: logged.current }));
+          localStorage.setItem(skey(lang), JSON.stringify({ date: today(), lang, stepIdx, elapsed, stats, logged: logged.current }));
         } catch {
           /* ignore */
         }
@@ -233,7 +235,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
       logged.current += Math.max(0, m);
     }
     try {
-      localStorage.removeItem(SKEY);
+      (localStorage.removeItem(skey(lang)), localStorage.removeItem(SKEY_OLD));
     } catch {
       /* ignore */
     }
@@ -315,7 +317,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
             }}
             onExit={() => {
               try {
-                localStorage.removeItem(SKEY);
+                (localStorage.removeItem(skey(lang)), localStorage.removeItem(SKEY_OLD));
               } catch {
                 /* ignore */
               }
@@ -427,11 +429,13 @@ export function nextNewItems(lang: LangId, n: number): { unit: number; items: It
 }
 
 // The day's new items are saved, so a reload continues the same batch instead of starting a second one.
-const LKEY = 'relingo.learnToday';
+const LKEY_OLD = 'relingo.learnToday';
+const lkey = (lang: LangId) => `relingo.learnToday.${lang}`;
+const readLearn = (lang: LangId) => JSON.parse(localStorage.getItem(lkey(lang)) ?? localStorage.getItem(LKEY_OLD) ?? 'null') as LearnToday | null;
 type LearnToday = { date: string; lang: LangId; unit: number; keys: string[] };
 export function learnedToday(lang: LangId): string[] {
   try {
-    const t = JSON.parse(localStorage.getItem(LKEY) ?? 'null') as LearnToday | null;
+    const t = readLearn(lang);
     if (!t || t.date !== today() || t.lang !== lang) return [];
     const intro = new Set(getState().progress[lang].introduced);
     return t.keys.filter((k) => intro.has(k));
@@ -442,7 +446,7 @@ export function learnedToday(lang: LangId): string[] {
 function todaysItems(lang: LangId, per: number): { unit: number; items: Item[] } {
   const idx = indexPack(lang);
   try {
-    const t = JSON.parse(localStorage.getItem(LKEY) ?? 'null') as LearnToday | null;
+    const t = readLearn(lang);
     if (t && t.date === today() && t.lang === lang) {
       const intro = new Set(getState().progress[lang].introduced);
       const left = t.keys.filter((k) => !intro.has(k)).map((k) => idx.items.get(k)).filter(Boolean) as Item[];
@@ -454,9 +458,9 @@ function todaysItems(lang: LangId, per: number): { unit: number; items: Item[] }
   }
   const r = nextNewItems(lang, per);
   try {
-    const prev = JSON.parse(localStorage.getItem(LKEY) ?? 'null') as LearnToday | null;
+    const prev = readLearn(lang);
     const keep = prev && prev.date === today() && prev.lang === lang ? prev.keys : [];
-    localStorage.setItem(LKEY, JSON.stringify({ date: today(), lang, unit: r.unit, keys: [...keep, ...r.items.map((i) => i.key)] }));
+    localStorage.setItem(lkey(lang), JSON.stringify({ date: today(), lang, unit: r.unit, keys: [...keep, ...r.items.map((i) => i.key)] }));
   } catch {
     /* ignore */
   }

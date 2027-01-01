@@ -33,6 +33,9 @@ export function dailyListenTask(level: number): ListenTask | undefined {
     const pool = igListening.filter((t) => t.level <= level + 1);
     const fresh = pool.filter((t) => !done.includes(t.audio)).sort((a, b) => a.level - b.level);
     if (fresh.length) return fresh[0];
+    // All clips at your level are heard: stretch one level up before replaying old ones.
+    const stretch = igListening.filter((t) => t.level === level + 2 && !done.includes(t.audio));
+    if (stretch.length) return stretch[0];
     return [...pool].sort((a, b) => (at[a.audio] ?? 0) - (at[b.audio] ?? 0))[0];
   } catch {
     return igListening[0];
