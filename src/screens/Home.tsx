@@ -9,7 +9,7 @@ import { liveStreak, setState, today, useStore, type HintMode } from '../lib/sto
 import { sfx } from '../lib/sfx';
 import { ArrowRight, BookOpen, Flag, Flame, Footprints, Headphones, Languages, Mic, Music, PenLine, Play, Sparkles, Star, Target } from '../components/Icon';
 import { hasResumable } from './Session';
-import { bankKeys } from '../lib/db';
+import { bankKeys, refreshBankKeys } from '../lib/db';
 import { applyUpdate, onUpdate, updateReady } from '../lib/install';
 import { useEffect } from 'react';
 
@@ -95,7 +95,30 @@ export function Onboarding() {
 }
 
 export function Home({ go }: { go: (screen: string) => void }) {
-  const [, force] = useState(0);
+  // Recordings load from IndexedDB, so the Voice Bank suggestion waits until the count is known.
+  const [igRecorded, setIgRecorded] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    refreshBankKeys().then(() => alive && setIgRecorded([...bankKeys].filter((k) => k.startsWith('ig:')).length));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const [nudgeOff, setNudgeOff] = useState(() => {
+    try {
+      return !!localStorage.getItem('relingo.bankNudge');
+    } catch {
+      return true;
+    }
+  });
+  const hideNudge = () => {
+    setNudgeOff(true);
+    try {
+      localStorage.setItem('relingo.bankNudge', '1');
+    } catch {
+      /* ignore */
+    }
+  };
   const s = useStore((x) => x);
   const lang = s.lang;
   const pack = PACKS[lang];
@@ -184,7 +207,7 @@ export function Home({ go }: { go: (screen: string) => void }) {
         </span>
       </motion.button>
 
-      {lang === 'ig' && prog.introduced.length >= 10 && [...bankKeys].filter((k) => k.startsWith('ig:')).length < 5 && !localStorage.getItem('relingo.bankNudge') && (
+      {lang === 'ig' && prog.introduced.length >= 10 && igRecorded !== null && igRecorded < 5 && !nudgeOff && (
         <Card className="nudge-card">
           <div className="row gap">
             <span className="ic-tile small">
@@ -196,10 +219,10 @@ export function Home({ go }: { go: (screen: string) => void }) {
             </div>
           </div>
           <div className="row gap">
-            <Btn kind="gold" onClick={() => go('voicebank')}>
+            <Btn kind="gold" onClick={() => (hideNudge(), go('voicebank'))}>
               <Mic size={16} /> Open Voice Bank
             </Btn>
-            <Btn kind="ghost" onClick={() => (localStorage.setItem('relingo.bankNudge', '1'), force((x) => x + 1))}>
+            <Btn kind="ghost" onClick={hideNudge}>
               Not now
             </Btn>
           </div>

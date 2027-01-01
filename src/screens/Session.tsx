@@ -394,21 +394,31 @@ export function nextNewItems(lang: LangId, n: number): { unit: number; items: It
   const idx = indexPack(lang);
   const prog = getState().progress[lang];
   const known = new Set(prog.introduced);
-  // Start from the first unit with anything left, so items added to an earlier unit later on still get taught.
-  for (let u = 0; u < idx.pack.units.length; u++) {
+  // Start from the first unit with anything left, so items added to an earlier unit later on still get taught,
+  // and fill the rest of the session from the units after it.
+  const cap = getState().settings.kanaPace === 'steady' ? Math.min(3, n) : n;
+  const picked: string[] = [];
+  let kanaTaken = 0;
+  let lastUnit = -1;
+  for (let u = 0; u < idx.pack.units.length && picked.length < n; u++) {
     const pend = (idx.unitItems.get(idx.pack.units[u].id) ?? []).filter((k) => !known.has(k));
     if (!pend.length) continue;
     const kana = pend.filter((k) => k.includes(':k:'));
     const other = pend.filter((k) => !k.includes(':k:'));
+    const room = n - picked.length;
     // Kana sprint: someone who knows how kana work can take a whole session of them.
-    const cap = getState().settings.kanaPace === 'steady' ? Math.min(3, n) : n;
-    let pick = [...kana.slice(0, cap), ...other].slice(0, n);
-    if (pick.length < n) pick = [...pick, ...kana.slice(cap, cap + n - pick.length)];
+    let pick = [...kana.slice(0, Math.max(0, cap - kanaTaken)), ...other].slice(0, room);
+    if (pick.length < room) pick = [...pick, ...kana.filter((k) => !pick.includes(k)).slice(0, room - pick.length)];
     // keep the teaching order: kana, then words, kanji, phrases
     const order = new Map(pend.map((k, i) => [k, i]));
     pick.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
-    return { unit: u, items: pick.map((k) => idx.items.get(k)!) };
+    kanaTaken += pick.filter((k) => k.includes(':k:')).length;
+    picked.push(...pick);
+    lastUnit = u;
+    // A unit still holding kana waits for the next session before moving on.
+    if (pend.length > pick.length) break;
   }
+  if (picked.length) return { unit: Math.max(lastUnit, Math.min(prog.unit, idx.pack.units.length - 1)), items: picked.map((k) => idx.items.get(k)!) };
   return { unit: idx.pack.units.length, items: [] };
 }
 
@@ -1003,7 +1013,7 @@ function notePlay(id: string) {
   const p = storyPlays();
   const cur = p[id];
   if (cur?.day === today()) return;
-  p[id] = { n: (cur?.n ?? 0) + 1, day: today() };
+  p[id] = { n: Math.min(3, (cur?.n ?? 0) + 1), day: today() };
   try {
     localStorage.setItem(PKEY, JSON.stringify(p));
   } catch {
@@ -1011,7 +1021,7 @@ function notePlay(id: string) {
   }
 }
 
-function pickStoryOrReading(lang: LangId): { kind: 'story'; id: string } | { kind: 'reading'; id: string } | null {
+function pickStoryOrReading(lang: LangId): { kind: 'story'; id: string; replay?: number } | { kind: 'reading'; id: string } | null {
   const idx = indexPack(lang);
   const prog = getState().progress[lang];
   const units = idx.pack.units;
@@ -1024,7 +1034,7 @@ function pickStoryOrReading(lang: LangId): { kind: 'story'; id: string } | { kin
   if (lang === 'ig') {
     const plays = storyPlays();
     const again = prog.doneStories.find((id) => idx.stories.has(id) && (plays[id]?.n ?? 0) >= 1 && plays[id].n < 3 && plays[id].day !== today());
-    if (again) return { kind: 'story', id: again };
+    if (again) return { kind: 'story', id: again, replay: plays[again].n + 1 };
   }
   const level = units[Math.min(prog.unit, units.length - 1)]?.level ?? 1;
   const ld = lastDone();
@@ -1051,12 +1061,12 @@ function StoryStep({ lang, onStats, onDone }: StepProps) {
     syncUnit(lang);
     onDone();
   };
-  const heard = pick.kind === 'story' ? (storyPlays()[pick.id]?.n ?? 0) : 0;
+  const listenNo = pick.kind === 'story' ? pick.replay : undefined;
   if (pick.kind === 'story')
     return (
       <>
-        {heard > 0 && lang === 'ig' && (
-          <div className="hint center">Listen {heard + 1} of 3. You’ve heard this story before: see how much you catch before showing the words.</div>
+        {listenNo && (
+          <div className="hint center">Listen {listenNo} of 3. You’ve heard this story before: see how much you catch before showing the words.</div>
         )}
         <StoryPlayer lang={lang} story={idx.stories.get(pick.id)!} onDone={finish} />
       </>

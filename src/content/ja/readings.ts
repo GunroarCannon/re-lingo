@@ -106,7 +106,7 @@ export const readings: ReadingPassage[] = [
     id: 'ja-r-kouen',
     title: '公園[こうえん]で',
     level: 2,
-    text: '日曜日[にちようび]に 公園[こうえん]へ 行[い]きました。天気[てんき]が よかったです。犬[いぬ]と いっしょに 歩[ある]きました。木[き]の 下[した]で おべんとうを 食[た]べました。',
+    text: '日曜日[にちようび]に公園[こうえん]へ行[い]きました。天気[てんき]がよかったです。犬[いぬ]といっしょに歩[ある]きました。木[き]の下[した]でおべんとうを食[た]べました。',
     translation: 'On Sunday I went to the park. The weather was good. I walked with my dog. I ate a packed lunch under a tree.',
     questions: [
       { q: 'When did the writer go to the park?', options: ['Saturday', 'Sunday', 'Monday'], answer: 1 },
@@ -118,7 +118,7 @@ export const readings: ReadingPassage[] = [
     id: 'ja-r-kaimono',
     title: '買[か]い物[もの]',
     level: 2,
-    text: 'きのう、スーパーで 買[か]い物[もの]を しました。りんごを 三[みっ]つと 牛乳[ぎゅうにゅう]を 一本[いっぽん] 買[か]いました。ぜんぶで 五百円[ごひゃくえん]でした。',
+    text: 'きのう、スーパーで買[か]い物[もの]をしました。りんごを三[みっ]つと牛乳[ぎゅうにゅう]を一本[いっぽん]買[か]いました。ぜんぶで五百円[ごひゃくえん]でした。',
     translation: 'Yesterday I went shopping at the supermarket. I bought three apples and one carton of milk. It came to 500 yen in total.',
     questions: [
       { q: 'Where did the writer shop?', options: ['At a market', 'At a supermarket', 'At a convenience store'], answer: 1 },
