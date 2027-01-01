@@ -990,14 +990,41 @@ function ChatStep({ lang, onStats, onDone }: StepProps) {
 
 // ---------- Story / reading ----------
 
+// Narrow listening: a new Igbo story is heard on three different days before the rotation moves on.
+const PKEY = 'relingo.storyPlays';
+const storyPlays = (): Record<string, { n: number; day: string }> => {
+  try {
+    return JSON.parse(localStorage.getItem(PKEY) ?? '{}');
+  } catch {
+    return {};
+  }
+};
+function notePlay(id: string) {
+  const p = storyPlays();
+  const cur = p[id];
+  if (cur?.day === today()) return;
+  p[id] = { n: (cur?.n ?? 0) + 1, day: today() };
+  try {
+    localStorage.setItem(PKEY, JSON.stringify(p));
+  } catch {
+    /* ignore */
+  }
+}
+
 function pickStoryOrReading(lang: LangId): { kind: 'story'; id: string } | { kind: 'reading'; id: string } | null {
   const idx = indexPack(lang);
   const prog = getState().progress[lang];
   const units = idx.pack.units;
+
   for (let u = 0; u <= prog.unit && u < units.length; u++) {
     const un = units[u];
     if (un.story && !prog.doneStories.includes(un.story)) return { kind: 'story', id: un.story };
     if (un.reading && !prog.doneReadings.includes(un.reading)) return { kind: 'reading', id: un.reading };
+  }
+  if (lang === 'ig') {
+    const plays = storyPlays();
+    const again = prog.doneStories.find((id) => idx.stories.has(id) && (plays[id]?.n ?? 0) >= 1 && plays[id].n < 3 && plays[id].day !== today());
+    if (again) return { kind: 'story', id: again };
   }
   const level = units[Math.min(prog.unit, units.length - 1)]?.level ?? 1;
   const ld = lastDone();
@@ -1015,6 +1042,7 @@ function StoryStep({ lang, onStats, onDone }: StepProps) {
   const finish = (right: number, total: number) => {
     onStats({ xp: 15 + right * 5, correct: right, total });
     markDone(pick.id);
+    if (pick.kind === 'story') notePlay(pick.id);
     setState((s) => {
       const p = s.progress[lang];
       if (pick.kind === 'story' && !p.doneStories.includes(pick.id)) p.doneStories.push(pick.id);
@@ -1023,7 +1051,16 @@ function StoryStep({ lang, onStats, onDone }: StepProps) {
     syncUnit(lang);
     onDone();
   };
-  if (pick.kind === 'story') return <StoryPlayer lang={lang} story={idx.stories.get(pick.id)!} onDone={finish} />;
+  const heard = pick.kind === 'story' ? (storyPlays()[pick.id]?.n ?? 0) : 0;
+  if (pick.kind === 'story')
+    return (
+      <>
+        {heard > 0 && lang === 'ig' && (
+          <div className="hint center">Listen {heard + 1} of 3. You’ve heard this story before: see how much you catch before showing the words.</div>
+        )}
+        <StoryPlayer lang={lang} story={idx.stories.get(pick.id)!} onDone={finish} />
+      </>
+    );
   return <ReadingPlayer lang={lang} reading={idx.readings.get(pick.id)!} onDone={finish} />;
 }
 
