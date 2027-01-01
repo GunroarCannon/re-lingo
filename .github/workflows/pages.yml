@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # If Pages is also set to deploy from the branch, GitHub publishes the raw source too.
+  # Deploy the built app again after that run, so the built app is what stays live.
+  workflow_run:
+    workflows: ['pages build and deployment']
+    types: [completed]
 
 permissions:
   contents: read
