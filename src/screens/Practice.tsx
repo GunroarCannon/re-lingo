@@ -133,6 +133,7 @@ export function KanaScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (
   const groups = [...new Set(list.map((k) => k.group))];
   const selItem = sel ? indexPack('ja').items.get(itemKey('ja', 'k', sel)) : undefined;
   const intro = useStore((s) => s.progress.ja.introduced);
+  const readPool = useMemo(() => readableWords(intro), [intro]);
   const markKnown = (keys: string[], g: string) => {
     if (!confirm(`Mark the ${g} row as known? It will show up in reviews instead of lessons.`)) return;
     for (const k of keys) {
@@ -162,10 +163,10 @@ export function KanaScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (
           Drill all
         </Btn>
       </div>
-      {readableWords(intro).length > 0 && (
+      {readPool.length > 0 && (
         <Card>
           <b>Words you can read now</b>
-          <KanaReads key={intro.length} max={8} pool={readableWords(intro)} />
+          <KanaReads key={intro.length} max={8} pool={readPool} />
         </Card>
       )}
       <div className="hint">Already read some rows? Mark them as known and the course skips ahead. They still come back in review, so anything shaky gets caught.</div>

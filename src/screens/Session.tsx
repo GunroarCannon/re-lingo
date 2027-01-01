@@ -463,7 +463,7 @@ function secondMode(lang: LangId, it: Item): QuizMode {
   return 'recall';
 }
 
-type LearnTask = { t: 'show'; it: Item } | { t: 'quiz'; it: Item; mode: QuizMode; retry?: boolean } | { t: 'grammar' } | { t: 'rule'; rule: keyof typeof KANA_RULES; family: Item[] } | { t: 'kanaread' };
+type LearnTask = { t: 'show'; it: Item } | { t: 'quiz'; it: Item; mode: QuizMode; retry?: boolean } | { t: 'grammar' } | { t: 'rule'; rule: keyof typeof KANA_RULES; family: Item[] } | { t: 'kanaread'; pool: [string, string, string][] };
 
 /** Kana families taught as one rule instead of 25 separate shapes. */
 const KANA_RULES = {
@@ -512,12 +512,13 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
     const ruled = new Set(getState().progress[lang].introduced.filter((k) => k.startsWith('ja:rule:')).map((k) => k.slice(8)));
     for (let b = 0; b < items.length; b += BATCH) {
       const batch = items.slice(b, b + BATCH);
+      const batchStart = out.length; // a rule card only gathers kana from its own group of 3
       batch.forEach((it) => {
         const r = ruleFor(it);
         // Dakuten and small ya/yu/yo kana follow a rule, so today's whole family is shown on the rule card
         // instead of one card each. They are still quizzed one by one.
         if (r && r !== 'smalltsu') {
-          const card = out.find((t): t is Extract<LearnTask, { t: 'rule' }> => t.t === 'rule' && t.rule === r);
+          const card = out.slice(batchStart).find((t): t is Extract<LearnTask, { t: 'rule' }> => t.t === 'rule' && t.rule === r);
           if (card) card.family.push(it);
           else out.push({ t: 'rule', rule: r, family: [it] });
           ruled.add(r);
@@ -534,7 +535,11 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
     }
     if (!items.length && grammar) out.push({ t: 'grammar' });
     // New kana today: finish by reading real words made only of kana you know.
-    if (lang === 'ja' && items.some((it) => it.kind === 'k')) out.push({ t: 'kanaread' });
+    if (lang === 'ja' && items.some((it) => it.kind === 'k')) {
+      // Words readable with the kana known before today plus today's: chosen once, so they don't change.
+      const pool = shuffle(readableWords([...getState().progress.ja.introduced, ...items.map((i) => i.key)])).slice(0, 6);
+      if (pool.length >= 2) out.push({ t: 'kanaread', pool });
+    }
     return out;
   });
   const [ti, setTi] = useState<number | 'goal'>('goal');
@@ -579,7 +584,7 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
   }
   const task = tasks[ti];
   const go = () => setTi(ti + 1);
-  const shown = tasks.slice(0, ti).filter((t) => t.t === 'show').length;
+  const shown = tasks.slice(0, ti).reduce((n, t) => n + (t.t === 'show' ? 1 : t.t === 'rule' ? t.family.length : 0), 0);
   const bar = <Bar value={ti / tasks.length} color="#7bf1a8" />;
 
   if (task.t === 'grammar' && grammar) {
@@ -616,11 +621,7 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
     );
   }
   if (task.t === 'kanaread') {
-    const pool = readableWords();
-    if (pool.length < 2) {
-      window.setTimeout(go, 0);
-      return null;
-    }
+    const pool = task.pool;
     return (
       <>
         {bar}
@@ -735,7 +736,13 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
               answeredAt.current = ti;
               onStats({ correct: ok ? 1 : 0, total: 1, xp: ok ? 10 : 2 });
               // A miss comes back once, a few questions later.
-              if (!ok && !task.retry) setTasks((ts) => [...ts.slice(0, ti + 1), ...ts.slice(ti + 1, ti + 4), { ...task, retry: true }, ...ts.slice(ti + 4)]);
+              if (!ok && !task.retry)
+                setTasks((ts) => {
+                  // Comes back a few questions later, but always before the closing Read step.
+                  const end = ts.findIndex((t) => t.t === 'kanaread');
+                  const at = Math.min(ti + 4, end < 0 ? ts.length : end);
+                  return [...ts.slice(0, at), { ...task, retry: true }, ...ts.slice(at)];
+                });
               go();
             }}
           />

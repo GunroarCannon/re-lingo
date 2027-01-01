@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { kanaWords } from '../content/ja/kanaWords';
 import { say } from '../lib/audio';
 import { getState } from '../lib/store';
@@ -30,7 +30,8 @@ export function readableWords(introduced?: string[]) {
 
 /** Real words made only of kana you know: read, then tap to check. */
 export function KanaReads({ max = 6, pool }: { max?: number; pool?: [string, string, string][] }) {
-  const words = useMemo(() => shuffle(pool ?? readableWords()).slice(0, max), [pool, max]);
+  // Picked once, so the words stay put while the learner reads and taps them.
+  const [words] = useState(() => shuffle(pool ?? readableWords()).slice(0, max));
   const [open, setOpen] = useState<string[]>([]);
   if (!words.length) return <div className="hint">Learn a few more kana and real words will show up here.</div>;
   return (

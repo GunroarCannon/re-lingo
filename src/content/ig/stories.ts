@@ -76,8 +76,8 @@ export const igStories: Story[] = [
   },
   {
     id: 'ig-s-day',
-    title: 'Ụtụtụ ruo abalị',
-    titleEn: 'From morning to night',
+    title: 'Ụtụtụ, ehihie, mgbede',
+    titleEn: 'Morning, afternoon, evening',
     level: 2,
     cover: '🌅',
     pages: [
@@ -113,7 +113,7 @@ export const igStories: Story[] = [
         scene: ['☀️', '👨🏾', '👧🏾'],
         bg: 'day',
         text: 'Ehihie ọma, nna. Nnọọ, bịa!',
-        meaning: 'Ada: Good afternoon, Dad. Welcome, come in!',
+        meaning: 'Ada: Good afternoon, Dad. Welcome, come!',
         gloss: [
           { w: 'ehihie', m: 'afternoon' },
           { w: 'nna', m: 'father' },
@@ -151,7 +151,7 @@ export const igStories: Story[] = [
     id: 'ig-s-count',
     title: 'Ka anyị gụọ n\'ahịa',
     titleEn: "Let's count at the market",
-    level: 3,
+    level: 4,
     cover: '🔢',
     pages: [
       {
@@ -245,7 +245,7 @@ export const igStories: Story[] = [
     id: 'ig-s-morning',
     title: "Ụtụtụ n'ụlọ",
     titleEn: 'Morning at home',
-    level: 3,
+    level: 4,
     cover: '🌅',
     pages: [
       {
@@ -273,7 +273,7 @@ export const igStories: Story[] = [
         bg: 'home',
         text: 'Ọ sị: "Nne, ụtụtụ ọma!"',
         meaning: 'He says: "Mum, good morning!"',
-        gloss: [
+        gloss: [{ w: 'sị', m: 'said' }, 
           { w: 'ọ sị', m: 'he/she says' },
           { w: 'ụtụtụ ọma', m: 'good morning' },
         ],
@@ -324,7 +324,7 @@ export const igStories: Story[] = [
         bg: 'home',
         text: 'Nne ya sị: "Ije ọma!"',
         meaning: 'His mother says: "Have a good trip!"',
-        gloss: [
+        gloss: [{ w: 'sị', m: 'said' }, 
           { w: 'nne ya', m: 'his/her mother' },
           { w: 'ije ọma', m: 'safe journey' },
         ],
@@ -341,7 +341,7 @@ export const igStories: Story[] = [
     id: 'ig-s-ada-market',
     title: 'Ada na-aga ahịa',
     titleEn: 'Ada goes to the market',
-    level: 3,
+    level: 4,
     cover: '🧺',
     pages: [
       {
@@ -370,7 +370,7 @@ export const igStories: Story[] = [
         bg: 'home',
         text: 'Nne ya sị: "Ada, gaa ahịa."',
         meaning: 'Her mother says: "Ada, go to the market."',
-        gloss: [
+        gloss: [{ w: 'sị', m: 'said' }, 
           { w: 'sị', m: 'says' },
           { w: 'gaa', m: 'go' },
         ],
@@ -417,7 +417,7 @@ export const igStories: Story[] = [
         bg: 'home',
         text: 'Nne ya sị: "Daalụ, Ada!"',
         meaning: 'Her mother says: "Thank you, Ada!"',
-        gloss: [{ w: 'daalụ', m: 'thank you' }],
+        gloss: [{ w: 'sị', m: 'said' }, { w: 'daalụ', m: 'thank you' }],
       },
     ],
     questions: [

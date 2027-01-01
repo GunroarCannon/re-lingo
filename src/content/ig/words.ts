@@ -249,7 +249,7 @@ export const igWords: Word[] = [
   w('nye', 'nye', 'give', '🎁', ['verb'], 3, { note: 'Nye m = give me.' }),
   w('kwuo', 'kwuo', 'say / speak', '💬', ['verb'], 2, { note: 'Kwuo ya ọzọ = say it again.' }),
   w('si-said', 'sị', 'said (before quoted words)', '💬', ['verb', 'story'], 3, { note: 'Stories use it before speech: Nne ya sị: "Daalụ!" = Her mother said: "Thanks!"' }),
-  w('niile', 'niile', 'all / every', '💯', ['story'], 3, { note: 'Comes after the noun: nri niile = all the food.' }),
+  w('niile', 'niile', 'all / every', undefined, ['story'], 3, { note: 'Comes after the noun: nri niile = all the food.' }),
   w('nu', 'nụ', 'hear', '👂🏾', ['verb'], 7, { note: 'Ị nụrụ? = Did you hear?' }),
   w('guo', 'gụọ', 'read / count', '📖', ['verb', 'school'], 7, { note: 'The same verb means read and count.' }),
   w('dee', 'dee', 'write', '✍🏾', ['verb', 'school'], 7),

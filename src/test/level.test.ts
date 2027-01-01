@@ -34,6 +34,25 @@ it('Igbo stories are at the learner’s level: early ones fully taught, later on
       }
     });
   });
+  // Stories outside a unit come up for replay once the unit level reaches theirs: glossed by then too.
+  const knownAt: Set<string>[] = [];
+  const acc = new Set<string>();
+  PACKS.ig.units.forEach((u) => {
+    for (const k of idx.unitItems.get(u.id) ?? []) {
+      const it = idx.items.get(k)!;
+      toks(it.kind === 'w' ? it.data.term : it.kind === 'p' ? it.data.text : '').forEach((t) => acc.add(t));
+    }
+    for (const g of u.grammar ?? []) idx.grammar.get(g)?.examples.forEach((e) => toks(e.text).forEach((t) => acc.add(t)));
+    knownAt.push(new Set(acc));
+  });
+  for (const st of PACKS.ig.stories) {
+    const ui = PACKS.ig.units.findIndex((u) => u.level >= st.level);
+    const kn = knownAt[Math.max(0, ui)];
+    st.pages.forEach((p, pi) => {
+      const gl = new Set((p.gloss ?? []).flatMap((g) => toks(g.w)));
+      for (const t of toks(p.text)) if (!kn.has(t) && !NAMES.has(t) && !gl.has(t)) problems.push(`${st.id} page ${pi + 1}: "${t}" (first eligible at unit ${ui + 1})`);
+    });
+  }
   expect(problems).toEqual([]);
 });
 

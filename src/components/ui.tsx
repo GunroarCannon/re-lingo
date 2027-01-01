@@ -493,17 +493,25 @@ export function Sheet({ children, onClose, label = 'Details' }: { children: Reac
   const body = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
+  const pushed = useRef(false);
+  const pendingBack = useRef<number | undefined>(undefined);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     body.current?.focus();
     const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     window.addEventListener('keydown', key);
-    // Back closes the sheet, not the screen under it.
-    let poppedByBack = false;
+    // Back closes the sheet, not the screen under it. The sheet adds one history entry for its lifetime.
+    // Development mode runs this effect twice, so removing the entry is delayed and cancelled on a remount.
+    if (pendingBack.current) {
+      window.clearTimeout(pendingBack.current);
+      pendingBack.current = undefined;
+    } else if (!pushed.current) {
+      pushed.current = true;
+      history.pushState({ relingo: 'sheet' }, '');
+    }
     navState.sheets++;
-    history.pushState({ relingo: 'sheet' }, '');
     const pop = () => {
-      poppedByBack = true;
+      pushed.current = false; // Back already removed our entry
       close.current();
     };
     window.addEventListener('popstate', pop);
@@ -511,10 +519,15 @@ export function Sheet({ children, onClose, label = 'Details' }: { children: Reac
       window.removeEventListener('keydown', key);
       window.removeEventListener('popstate', pop);
       navState.sheets--;
-      if (!poppedByBack) {
-        navState.ignorePops++;
-        history.back();
-      }
+      if (pushed.current)
+        pendingBack.current = window.setTimeout(() => {
+          pendingBack.current = undefined;
+          pushed.current = false;
+          if (history.state?.relingo === 'sheet') {
+            navState.ignorePops++;
+            history.back();
+          }
+        }, 0);
       prev?.focus?.();
     };
   }, []);
