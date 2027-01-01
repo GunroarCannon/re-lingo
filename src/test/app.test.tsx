@@ -15,7 +15,7 @@ async function clickText(re: RegExp) {
 
 /** Click through whatever the session shows until the check-in. */
 async function walkSession(maxClicks = 400) {
-  const order = [/^Start$/, /^Start fresh$/, /I said it/, /Let’s learn/, /Makes sense/, /Got it/, /Continue →/, /^Send$/, /^Done$/, /Next part →/, /Next line →/, /Next page →/, /Quick quiz/, /Check understanding/, /^Next →$/, /^Next: /, /^Check$/, /^Done reading/, /^Got the rule/, /^Finish$/];
+  const order = [/^Start$/, /^Start fresh$/, /I said it/, /Let’s learn/, /Makes sense/, /Got it →/, /Continue →/, /^Send$/, /^Done$/, /Next part →/, /Next line →/, /Next page →/, /Quick quiz/, /Check understanding/, /^Next →$/, /^Next: /, /^Check$/, /^Done reading/, /^Got the rule/, /^Finish$/];
   for (let i = 0; i < maxClicks; i++) {
     if (screen.queryByText(/How did that feel/)) return true;
     // quiz options: answer the first one
@@ -90,6 +90,36 @@ describe('Re:Lingo app', () => {
       expect(await walkSession()).toBe(true);
     });
   }
+
+  it('teaches dakuten as one rule card, then quizzes them', async () => {
+    render(<App />);
+    await clickText(/Let’s go/);
+    await clickText(/^Japanese$/);
+    await clickText(/^Next →$/);
+    await clickText(/Start learning/);
+    // Pretend units 1 to 3 (all basic hiragana) are done, so the dakuten unit is next.
+    const { indexPack } = await import('../lib/packs');
+    const { setState } = await import('../lib/store');
+    const idx = indexPack('ja');
+    const keys = idx.pack.units.slice(0, 3).flatMap((u) => idx.unitItems.get(u.id) ?? []);
+    const { addCard } = await import('../lib/srs');
+    await act(async () => {
+      keys.forEach((k) => addCard(k));
+      setState((st) => {
+        for (const k of keys) st.cards[k].due = new Date(Date.now() + 86400000 * 5).toISOString();
+        st.progress.ja.introduced = keys;
+        st.progress.ja.unit = 3;
+        st.progress.ja.doneStories = idx.pack.units.slice(0, 3).flatMap((u) => (u.story ? [u.story] : []));
+        st.progress.ja.doneReadings = idx.pack.units.slice(0, 3).flatMap((u) => (u.reading ? [u.reading] : []));
+        st.progress.ja.doneDialogues = idx.pack.units.slice(0, 3).flatMap((u) => (u.dialogue ? [u.dialogue] : []));
+      });
+    });
+    await clickText(/minute session/);
+    expect(await walkSession()).toBe(true);
+    const intro = getState().progress.ja.introduced;
+    expect(intro).toContain('ja:rule:dakuten');
+    expect(intro.some((k) => k === 'ja:k:が')).toBe(true);
+  });
 
   it('opens every practice screen', async () => {
     render(<App />);

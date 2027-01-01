@@ -1,11 +1,13 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { navState } from './lib/nav';
+import { itemKey, PACKS } from './lib/packs';
 import { Toast } from './components/ui';
 import { Chart, Home, SettingsIcon, Target } from './components/Icon';
 import { refreshBankKeys } from './lib/db';
 import { notify } from './lib/notify';
 import { sfx } from './lib/sfx';
-import { getState, today, useStore } from './lib/store';
+import { getState, setState, today, useStore } from './lib/store';
 import { Home as HomeScreen, Onboarding } from './screens/Home';
 import { About, Settings, Stats, VoiceBank } from './screens/More';
 import { ChatsList, Drill, KanaScreen, KanjiScreen, Library, NumberEars, PracticeHub, ReadingsList, StoriesList, ToneLab, WriteDrill } from './screens/Practice';
@@ -24,6 +26,12 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
+    // Long listening clips used to be flashcards; drop their old review cards so they don't stay due.
+    const stale = (['ig', 'ja'] as const).flatMap((l) => PACKS[l].phrases.filter((p) => p.tags.includes('listening')).map((p) => itemKey(l, 'p', p.id)));
+    if (stale.some((k) => getState().cards[k]))
+      setState((s) => {
+        for (const k of stale) delete s.cards[k];
+      });
     refreshBankKeys();
     const t = (e: Event) => {
       setToast((e as CustomEvent<string>).detail);
@@ -65,6 +73,12 @@ export default function App() {
   const popped = useRef(false); // Back was pressed in a session: its history entry is already gone
   useEffect(() => {
     const onPop = () => {
+      // A pop-up sheet handles its own Back, and a sheet closing itself removes its entry.
+      if (navState.ignorePops > 0) {
+        navState.ignorePops--;
+        return;
+      }
+      if (navState.sheets > 0) return;
       const { screen: sc } = nav.current;
       if (jumping.current) {
         jumping.current = false;

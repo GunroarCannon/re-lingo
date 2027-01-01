@@ -6,6 +6,7 @@ import { onVoices, say, soundSource, stopAll, type SayOpts, type SoundSource } f
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Eye, Mic, Play, Repeat, Snail, Square, Volume2, VolumeX, X } from './Icon';
 import { sfx } from '../lib/sfx';
+import { navState } from '../lib/nav';
 import { getState, useSettings } from '../lib/store';
 import { strength } from '../lib/srs';
 import { canRecord, startRecording, type Recorder } from '../lib/recorder';
@@ -497,8 +498,23 @@ export function Sheet({ children, onClose, label = 'Details' }: { children: Reac
     body.current?.focus();
     const key = (e: KeyboardEvent) => e.key === 'Escape' && close.current();
     window.addEventListener('keydown', key);
+    // Back closes the sheet, not the screen under it.
+    let poppedByBack = false;
+    navState.sheets++;
+    history.pushState({ relingo: 'sheet' }, '');
+    const pop = () => {
+      poppedByBack = true;
+      close.current();
+    };
+    window.addEventListener('popstate', pop);
     return () => {
       window.removeEventListener('keydown', key);
+      window.removeEventListener('popstate', pop);
+      navState.sheets--;
+      if (!poppedByBack) {
+        navState.ignorePops++;
+        history.back();
+      }
       prev?.focus?.();
     };
   }, []);

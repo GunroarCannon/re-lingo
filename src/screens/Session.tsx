@@ -463,7 +463,7 @@ function secondMode(lang: LangId, it: Item): QuizMode {
   return 'recall';
 }
 
-type LearnTask = { t: 'show'; it: Item } | { t: 'quiz'; it: Item; mode: QuizMode; retry?: boolean } | { t: 'grammar' } | { t: 'rule'; rule: keyof typeof KANA_RULES } | { t: 'kanaread' };
+type LearnTask = { t: 'show'; it: Item } | { t: 'quiz'; it: Item; mode: QuizMode; retry?: boolean } | { t: 'grammar' } | { t: 'rule'; rule: keyof typeof KANA_RULES; family: Item[] } | { t: 'kanaread' };
 
 /** Kana families taught as one rule instead of 25 separate shapes. */
 const KANA_RULES = {
@@ -514,9 +514,18 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
       const batch = items.slice(b, b + BATCH);
       batch.forEach((it) => {
         const r = ruleFor(it);
+        // Dakuten and small ya/yu/yo kana follow a rule, so today's whole family is shown on the rule card
+        // instead of one card each. They are still quizzed one by one.
+        if (r && r !== 'smalltsu') {
+          const card = out.find((t): t is Extract<LearnTask, { t: 'rule' }> => t.t === 'rule' && t.rule === r);
+          if (card) card.family.push(it);
+          else out.push({ t: 'rule', rule: r, family: [it] });
+          ruled.add(r);
+          return;
+        }
         if (r && !ruled.has(r)) {
           ruled.add(r);
-          out.push({ t: 'rule', rule: r });
+          out.push({ t: 'rule', rule: r, family: [] });
         }
         out.push({ t: 'show', it });
       });
@@ -649,12 +658,33 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
                 </button>
               ))}
             </div>
+            {task.family.length > 0 && (
+              <>
+                <div className="hint">Today’s new ones. Tap to hear each.</div>
+                <div className="kana-reads">
+                  {task.family.map((it) =>
+                    it.kind === 'k' ? (
+                      <button key={it.key} className="kana-read on" onClick={() => say({ lang: 'ja', text: it.data.char })}>
+                        <span className="lang-ja" lang="ja">
+                          {it.data.char}
+                        </span>
+                        <small>{it.data.romaji}</small>
+                      </button>
+                    ) : null,
+                  )}
+                </div>
+              </>
+            )}
             <Btn
               big
               onClick={() => {
+                for (const it of task.family) addCard(it.key);
                 setState((s) => {
-                  if (!s.progress.ja.introduced.includes(`ja:rule:${task.rule}`)) s.progress.ja.introduced.push(`ja:rule:${task.rule}`);
+                  const intro = s.progress.ja.introduced;
+                  if (!intro.includes(`ja:rule:${task.rule}`)) intro.push(`ja:rule:${task.rule}`);
+                  for (const it of task.family) if (!intro.includes(it.key)) intro.push(it.key);
                 });
+                if (task.family.length) onStats({ learned: task.family.length, xp: 5 * task.family.length });
                 go();
               }}
             >
