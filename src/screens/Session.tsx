@@ -1,3 +1,4 @@
+import { kanaShare } from '../lib/romaji';
 import confetti from 'canvas-confetti';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -1051,7 +1052,9 @@ function pickStoryOrReading(lang: LangId): { kind: 'story'; id: string; replay?:
   for (let u = 0; u <= prog.unit && u < units.length; u++) {
     const un = units[u];
     if (un.story && !prog.doneStories.includes(un.story)) return { kind: 'story', id: un.story };
-    if (un.reading && !prog.doneReadings.includes(un.reading)) return { kind: 'reading', id: un.reading };
+    // A Japanese reading waits until you know at least half its kana; romaji help covers the rest.
+    const tooHard = (id: string) => lang === 'ja' && kanaShare(idx.readings.get(id)?.text ?? '') < 0.5;
+    if (un.reading && !prog.doneReadings.includes(un.reading) && !tooHard(un.reading)) return { kind: 'reading', id: un.reading };
   }
   if (lang === 'ig') {
     const plays = storyPlays();
@@ -1062,7 +1065,7 @@ function pickStoryOrReading(lang: LangId): { kind: 'story'; id: string; replay?:
   const ld = lastDone();
   const pool = [
     ...idx.pack.stories.filter((s) => s.level <= level).map((s) => ({ kind: 'story' as const, id: s.id })),
-    ...idx.pack.readings.filter((r) => r.level <= Math.ceil(level / 2)).map((r) => ({ kind: 'reading' as const, id: r.id })),
+    ...idx.pack.readings.filter((r) => r.level <= Math.ceil(level / 2) && (lang !== 'ja' || kanaShare(r.text) >= 0.5)).map((r) => ({ kind: 'reading' as const, id: r.id })),
   ].sort((a, b) => (ld[a.id] ?? 0) - (ld[b.id] ?? 0) + (lang === 'ja' || focus(lang).reading ? (a.kind === 'reading' ? -2 * 86400000 : 0) - (b.kind === 'reading' ? -2 * 86400000 : 0) : 0));
   return pool[0] ?? (idx.pack.stories[0] ? { kind: 'story', id: idx.pack.stories[0].id } : null);
 }
