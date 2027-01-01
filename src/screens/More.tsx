@@ -338,13 +338,14 @@ export function Stats({ onBack }: { onBack?: () => void }) {
       <Card>
         <b>Last 4 weeks</b>
         <div className="chart">
+          <div className="chart-goal" style={{ bottom: `${(s.settings.dailyGoalMin / max) * 100}%` }} aria-hidden="true" />
           {days.map((d) => (
             <div key={d.k} className="chart-col" title={`${d.k}: ${d.min} min`}>
               <motion.div className={`chart-bar ${d.min >= s.settings.dailyGoalMin ? 'full' : ''}`} initial={{ height: 0 }} animate={{ height: `${(d.min / max) * 100}%` }} />
             </div>
           ))}
         </div>
-        <small className="hint">Goal line: {s.settings.dailyGoalMin} min a day</small>
+        <small className="hint">Dashed line: your goal of {s.settings.dailyGoalMin} min a day</small>
       </Card>
       {topHard.length > 0 && (
         <Card>
