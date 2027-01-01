@@ -9,6 +9,7 @@ import { liveStreak, setState, today, useStore, type HintMode } from '../lib/sto
 import { sfx } from '../lib/sfx';
 import { ArrowRight, BookOpen, Flag, Flame, Footprints, Headphones, Languages, Mic, Music, PenLine, Play, Sparkles, Star, Target } from '../components/Icon';
 import { hasResumable } from './Session';
+import { bankKeys } from '../lib/db';
 import { applyUpdate, onUpdate, updateReady } from '../lib/install';
 import { useEffect } from 'react';
 
@@ -94,6 +95,7 @@ export function Onboarding() {
 }
 
 export function Home({ go }: { go: (screen: string) => void }) {
+  const [, force] = useState(0);
   const s = useStore((x) => x);
   const lang = s.lang;
   const pack = PACKS[lang];
@@ -181,6 +183,28 @@ export function Home({ go }: { go: (screen: string) => void }) {
           </small>
         </span>
       </motion.button>
+
+      {lang === 'ig' && prog.introduced.length >= 10 && [...bankKeys].filter((k) => k.startsWith('ig:')).length < 5 && !localStorage.getItem('relingo.bankNudge') && (
+        <Card className="nudge-card">
+          <div className="row gap">
+            <span className="ic-tile small">
+              <Mic size={20} />
+            </span>
+            <div className="grow">
+              <b>Know someone who speaks Igbo?</b>
+              <div className="hint">Most Igbo lines use a rough robot voice. Ten minutes of a real speaker reading your lines in the Voice Bank makes every lesson sound right, with real tones.</div>
+            </div>
+          </div>
+          <div className="row gap">
+            <Btn kind="gold" onClick={() => go('voicebank')}>
+              <Mic size={16} /> Open Voice Bank
+            </Btn>
+            <Btn kind="ghost" onClick={() => (localStorage.setItem('relingo.bankNudge', '1'), force((x) => x + 1))}>
+              Not now
+            </Btn>
+          </div>
+        </Card>
+      )}
 
       {unit && (
         <Card className="unit-card">

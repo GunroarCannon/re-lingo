@@ -394,7 +394,8 @@ export function nextNewItems(lang: LangId, n: number): { unit: number; items: It
   const idx = indexPack(lang);
   const prog = getState().progress[lang];
   const known = new Set(prog.introduced);
-  for (let u = Math.min(prog.unit, idx.pack.units.length - 1); u < idx.pack.units.length; u++) {
+  // Start from the first unit with anything left, so items added to an earlier unit later on still get taught.
+  for (let u = 0; u < idx.pack.units.length; u++) {
     const pend = (idx.unitItems.get(idx.pack.units[u].id) ?? []).filter((k) => !known.has(k));
     if (!pend.length) continue;
     const kana = pend.filter((k) => k.includes(':k:'));

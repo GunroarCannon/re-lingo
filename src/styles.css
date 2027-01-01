@@ -2394,3 +2394,9 @@ svg.lucide {
     flex-wrap: wrap;
   }
 }
+.nudge-card {
+  border-color: var(--gold);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
