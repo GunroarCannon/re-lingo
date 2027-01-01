@@ -41,6 +41,30 @@ export const readings: ReadingPassage[] = [
       { q: 'Where does the writer go afterwards?', options: ['To school', 'To work', 'To the park'], answer: 0 },
     ],
   },
+  {
+    id: 'ja-r-kazoku',
+    title: 'わたしの かぞく',
+    level: 1,
+    text: 'わたしの かぞくは よにんです。ちちと ははと あにと わたしです。ちちは かいしゃいんです。ははは せんせいです。あには だいがくせいです。',
+    translation: 'There are four people in my family: my father, my mother, my older brother and me. My father is an office worker. My mother is a teacher. My older brother is a university student.',
+    questions: [
+      { q: 'How many people are in the family?', options: ['Three', 'Four', 'Five'], answer: 1 },
+      { q: 'What does the mother do?', options: ['She is a teacher', 'She is a doctor', 'She is a student'], answer: 0 },
+      { q: 'Who is a university student?', options: ['The father', 'The writer', 'The older brother'], answer: 2 },
+    ],
+  },
+  {
+    id: 'ja-r-sukina',
+    title: 'すきな たべもの',
+    level: 1,
+    text: 'わたしは すしが すきです。でも、なっとうは すきじゃ ありません。ともだちは うどんが だいすきです。こんど いっしょに たべに いきます。',
+    translation: 'I like sushi. But I don\'t like natto. My friend loves udon. Next time we\'ll go and eat together.',
+    questions: [
+      { q: 'What does the writer like?', options: ['Natto', 'Sushi', 'Udon'], answer: 1 },
+      { q: 'What does the writer NOT like?', options: ['Natto', 'Sushi', 'Rice'], answer: 0 },
+      { q: 'What does the friend love?', options: ['Sushi', 'Ramen', 'Udon'], answer: 2 },
+    ],
+  },
   // ---------- Level 2 ----------
   {
     id: 'ja-r-kafe',
@@ -76,6 +100,30 @@ export const readings: ReadingPassage[] = [
       { q: 'Where is the bookshop?', options: ['Behind the house', 'In front of the station', 'Inside the convenience store'], answer: 1 },
       { q: 'What is to the right of the bookshop?', options: ['A convenience store', 'A bank', 'A café'], answer: 0 },
       { q: 'How does the writer feel about the area?', options: ['It\'s noisy', 'It\'s far from everything', 'It\'s very convenient'], answer: 2 },
+    ],
+  },
+  {
+    id: 'ja-r-kouen',
+    title: '公園[こうえん]で',
+    level: 2,
+    text: '日曜日[にちようび]に 公園[こうえん]へ 行[い]きました。天気[てんき]が よかったです。犬[いぬ]と いっしょに 歩[ある]きました。木[き]の 下[した]で おべんとうを 食[た]べました。',
+    translation: 'On Sunday I went to the park. The weather was good. I walked with my dog. I ate a packed lunch under a tree.',
+    questions: [
+      { q: 'When did the writer go to the park?', options: ['Saturday', 'Sunday', 'Monday'], answer: 1 },
+      { q: 'Who did the writer walk with?', options: ['A friend', 'Their mother', 'Their dog'], answer: 2 },
+      { q: 'Where did the writer eat lunch?', options: ['Under a tree', 'At home', 'At a restaurant'], answer: 0 },
+    ],
+  },
+  {
+    id: 'ja-r-kaimono',
+    title: '買[か]い物[もの]',
+    level: 2,
+    text: 'きのう、スーパーで 買[か]い物[もの]を しました。りんごを 三[みっ]つと 牛乳[ぎゅうにゅう]を 一本[いっぽん] 買[か]いました。ぜんぶで 五百円[ごひゃくえん]でした。',
+    translation: 'Yesterday I went shopping at the supermarket. I bought three apples and one carton of milk. It came to 500 yen in total.',
+    questions: [
+      { q: 'Where did the writer shop?', options: ['At a market', 'At a supermarket', 'At a convenience store'], answer: 1 },
+      { q: 'How many apples did they buy?', options: ['One', 'Two', 'Three'], answer: 2 },
+      { q: 'How much was it in total?', options: ['500 yen', '300 yen', '1,000 yen'], answer: 0 },
     ],
   },
   // ---------- Level 3 ----------
