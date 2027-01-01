@@ -44,7 +44,7 @@ function bankRows(lang: LangId, filter: 'mine' | 'lines' | 'recorded' | 'all', i
       out.push({ key: o.bankKey, text, meaning, romaji });
     };
     for (const d of pack.dialogues.filter((d) => d.level <= level + 1))
-      for (const n of Object.values(d.nodes)) if (n.speaker === 'npc') push(n.text, n.meaning, n.romaji, n.reading);
+      for (const n of Object.values(d.nodes)) if (n.speaker === 'npc' && !n.text.includes('{me}')) push(n.text, n.meaning, n.romaji, n.reading);
     for (const st of pack.stories.filter((x) => x.level <= level + 1)) for (const pg of st.pages) push(pg.text, pg.meaning, pg.romaji, pg.reading);
     return out;
   }

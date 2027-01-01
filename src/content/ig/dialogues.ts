@@ -153,12 +153,12 @@ export const igDialogues: Dialogue[] = [
       a3: { speaker: 'npc', text: 'Ọ dị mma. Kedu aha gị?', meaning: "I'm well. What's your name?", next: 'a4' },
       a4: {
         speaker: 'you',
-        text: 'Aha m bụ Ada.',
-        meaning: 'My name is Ada.',
+        text: 'Aha m bụ {me}.',
+        meaning: 'My name is {me}.',
         choices: [
           {
-            text: 'Aha m bụ Ada.',
-            meaning: 'My name is Ada.',
+            text: 'Aha m bụ {me}.',
+            meaning: 'My name is {me}.',
             correct: true,
             feedback: 'Aha m bụ … = my name is … Put your own name in.',
             next: 'a5',
@@ -258,10 +258,10 @@ export const igDialogues: Dialogue[] = [
       },
       b2: {
         speaker: 'you',
-        text: 'Aha m bụ Sam.',
-        meaning: 'My name is Sam.',
+        text: 'Aha m bụ {me}.',
+        meaning: 'My name is {me}.',
         choices: [
-          { text: 'Aha m bụ Sam.', meaning: 'My name is Sam.', correct: true, feedback: 'Clear and friendly.', next: 'b3' },
+          { text: 'Aha m bụ {me}.', meaning: 'My name is {me}.', correct: true, feedback: 'Clear and friendly.', next: 'b3' },
           {
             text: 'Aha m bụ Chinedu.',
             meaning: 'My name is Chinedu.',
@@ -278,7 +278,7 @@ export const igDialogues: Dialogue[] = [
           },
         ],
       },
-      b3: { speaker: 'npc', text: 'Nnọọ, Sam. Ebee ka i si?', meaning: 'Welcome, Sam. Where are you from?', next: 'b4' },
+      b3: { speaker: 'npc', text: 'Nnọọ, {me}. Ebee ka i si?', meaning: 'Welcome, {me}. Where are you from?', next: 'b4' },
       b4: {
         speaker: 'you',
         text: 'M si London.',
@@ -351,7 +351,7 @@ export const igDialogues: Dialogue[] = [
           },
         ],
       },
-      b9: { speaker: 'npc', text: 'Ka ọ dị, Sam!', meaning: 'Bye, Sam!', end: true },
+      b9: { speaker: 'npc', text: 'Ka ọ dị, {me}!', meaning: 'Bye, {me}!', end: true },
     },
   },
 

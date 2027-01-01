@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Dialogue, DialogueNode, LangId } from '../content/types';
 import { say } from '../lib/audio';
 import { sfx } from '../lib/sfx';
-import { useSettings } from '../lib/store';
+import { getState, useSettings } from '../lib/store';
 import { canRecognize, recognize, similarity } from '../lib/speech';
 import { lineOpts, rubyToKana } from '../lib/packs';
 import { Btn, RecordCompare, Ruby, shuffle, SpeakBtn, Sprite, TText } from './ui';
@@ -17,7 +17,7 @@ interface Line {
 
 export function ChatPlayer({
   lang,
-  dialogue,
+  dialogue: raw,
   onDone,
   speakFirst = false,
 }: {
@@ -27,6 +27,8 @@ export function ChatPlayer({
   speakFirst?: boolean;
 }) {
   const st = useSettings();
+  // Lines written with {me} use the learner's own name (Igbo only: names are written as they are).
+  const [dialogue] = useState(() => withName(raw, lang));
   const [nodeId, setNodeId] = useState(dialogue.start);
   const [log, setLog] = useState<Line[]>([]);
   const [typing, setTyping] = useState(false);
@@ -265,4 +267,11 @@ export function ChatPlayer({
       </AnimatePresence>
     </div>
   );
+}
+
+function withName(d: Dialogue, lang: LangId): Dialogue {
+  if (!JSON.stringify(d).includes('{me}')) return d;
+  const own = getState().name.trim();
+  const name = lang === 'ig' && /^[\p{L}' -]{1,24}$/u.test(own) ? own : 'Ada';
+  return JSON.parse(JSON.stringify(d).split('{me}').join(name.replace(/["\\]/g, ''))) as Dialogue;
 }
