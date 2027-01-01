@@ -68,6 +68,43 @@ export const dialogues: Dialogue[] = [
       a5: npc('いいえ。じゃ、また。', 'Iie. Ja, mata.', 'Not at all. See you later.'),
     },
   },
+  // 0b — Asking the time at a bus stop (unit 3)
+  {
+    id: 'ja-d-nanji',
+    title: 'What time is it?',
+    level: 2,
+    scene: '🏘️',
+    npc: { name: 'Sato', emoji: '🧑' },
+    intro: 'Your phone has died and you need to know the time. Ask the person at the bus stop, and ask them to say it again slowly.',
+    start: 'a1',
+    nodes: {
+      a0: npc('はい？', 'Hai?', 'Yes?', 'b1'),
+      a1: npc('…', '…', '(Someone is waiting next to you.)', 'b0'),
+      b0: you(
+        opt('すみません。', 'Sumimasen.', 'Excuse me.', true, 'すみません gets a stranger\'s attention politely.', 'a0'),
+        opt('さようなら。', 'Sayōnara.', 'Goodbye.', false, 'You haven\'t started talking yet.', 'a0'),
+        opt('わかりました。', 'Wakarimashita.', 'Got it.', false, 'Nobody has said anything yet.', 'a0'),
+      ),
+      b1: you(
+        opt('今[いま]何時[なんじ]ですか。', 'Ima nanji desu ka?', 'What time is it now?', true, '何時[なんじ] = what time. 今[いま] = now.', 'a2'),
+        opt('三時半[さんじはん]です。', 'Sanji han desu.', "It's half past three.", false, "That tells the time. You're the one asking.", 'a2'),
+        opt('これは日本語[にほんご]で何[なん]ですか。', 'Kore wa nihongo de nan desu ka?', 'What is this called in Japanese?', false, 'That asks for a word, not the time.', 'a2'),
+      ),
+      a2: npc('ええと、三時[さんじ]二十五分[にじゅうごふん]です。', 'Ēto, sanji nijūgo fun desu.', "Um, it's 3:25. (Very fast.)", 'b2'),
+      b2: you(
+        opt('もう一度[いちど]お願[ねが]いします。', 'Mō ichido onegai shimasu.', 'One more time, please.', true, 'Your most useful sentence as a learner.', 'a3'),
+        opt('わかりました。', 'Wakarimashita.', 'Got it.', false, "You didn't catch it. Ask for one more time.", 'a3'),
+        opt('ちょっと待[ま]ってください。', 'Chotto matte kudasai.', 'Please wait a moment.', false, 'That asks them to wait. Ask them to say it again.', 'a3'),
+      ),
+      a3: npc('三時[さんじ]…二十五分[にじゅうごふん]です。', 'Sanji… nijūgo fun desu.', "Three… twenty-five. (Slowly.)", 'b3'),
+      b3: you(
+        opt('わかりました。ありがとうございます。', 'Wakarimashita. Arigatō gozaimasu.', 'Got it. Thank you very much.', true, 'Say you understood, then thank them.', 'a4'),
+        opt('わかりません。', 'Wakarimasen.', "I don't understand.", false, 'They said it slowly and you caught it this time.', 'a4'),
+        opt('今[いま]何時[なんじ]ですか。', 'Ima nanji desu ka?', 'What time is it now?', false, 'You just asked that. Thank them.', 'a4'),
+      ),
+      a4: npc('いいえ。', 'Iie.', 'Not at all.'),
+    },
+  },
   // 1 — Konbini checkout
   {
     id: 'ja-d-konbini',

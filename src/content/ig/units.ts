@@ -34,6 +34,7 @@ export const igUnits: Unit[] = [
     words: W('ututu', 'ehihie', 'mgbede', 'abali', 'taa', 'echi', 'unyaahu', 'ugbu-a', 'ubochi', 'oma', 'mma', 'ulo', 'di-be', 'nodu', 'bia'),
     phrases: P('ututu-oma', 'ehihie-oma', 'mgbede-oma', 'ka-chi-foo', 'i-boola-chi', 'ka-emesia', 'gi-kwanu', 'o-nweghi-nsogbu', 'gbaghara-m', 'chukwu-gozie-gi'),
     grammar: ['ig-g-vowel-harmony', 'ig-g-imperative'],
+    dialogue: 'ig-d-good-morning',
     story: 'ig-s-day',
   },
   {

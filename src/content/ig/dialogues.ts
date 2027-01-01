@@ -61,6 +61,54 @@ export const igDialogues: Dialogue[] = [
       f10: { speaker: 'npc', text: 'Ọ dị mma. Ka ọ dị!', meaning: 'Good. Goodbye!', end: true },
     },
   },
+  // ── 0b. Morning to night with a neighbour (unit 3) ───────────────
+  {
+    id: 'ig-d-good-morning',
+    title: 'Good morning, neighbour',
+    level: 2,
+    scene: '🏘️',
+    npc: { name: 'Nne Chioma', emoji: '👩🏾' },
+    intro: 'Early morning. Your neighbour Nne Chioma is sweeping outside. Greet her for the time of day, say sorry when you bump her broom, and say see you later.',
+    start: 'm1',
+    nodes: {
+      m1: { speaker: 'npc', text: 'Ị bọọla chi?', meaning: 'Good morning! (Did you wake well?)', next: 'm2' },
+      m2: {
+        speaker: 'you',
+        text: 'Ee, ụtụtụ ọma. Gị kwanụ?',
+        meaning: 'Yes, good morning. And you?',
+        choices: [
+          { text: 'Ee, ụtụtụ ọma. Gị kwanụ?', meaning: 'Yes, good morning. And you?', correct: true, feedback: 'Answer yes, wish her good morning and ask after her with Gị kwanụ.', next: 'm3' },
+          { text: 'Mgbede ọma.', meaning: 'Good evening.', correct: false, feedback: 'Mgbede is evening. The sun has only just come up.', next: 'm3' },
+          { text: 'Ka chi foo.', meaning: 'Good night.', correct: false, feedback: 'That is good night, for when you go to bed.', next: 'm2x' },
+        ],
+      },
+      m2x: { speaker: 'npc', text: 'Ehee? Ọ bụ ụtụtụ!', meaning: "Huh? It's morning!", next: 'm2' },
+      m3: { speaker: 'npc', text: 'Ọ dị mma. Nọdụ ala.', meaning: 'I am well. Sit down.', next: 'm4' },
+      m4: { speaker: 'npc', text: 'Chei!', meaning: 'Oh! (You knocked her broom over.)', next: 'm5' },
+      m5: {
+        speaker: 'you',
+        text: 'Gbaghara m.',
+        meaning: 'Forgive me.',
+        choices: [
+          { text: 'Gbaghara m.', meaning: 'Forgive me.', correct: true, feedback: 'Gbaghara m is sorry for something you did.', next: 'm6' },
+          { text: 'Chukwu gozie gị.', meaning: 'God bless you.', correct: false, feedback: 'A kind blessing, but you need to say sorry first.', next: 'm6' },
+          { text: 'Daalụ.', meaning: 'Thank you.', correct: false, feedback: 'Thanking her for a fallen broom sounds odd. Say sorry.', next: 'm6' },
+        ],
+      },
+      m6: { speaker: 'npc', text: 'O nweghị nsogbu.', meaning: 'No problem.', next: 'm7' },
+      m7: {
+        speaker: 'you',
+        text: 'Daalụ. Ka emesịa.',
+        meaning: 'Thank you. See you later.',
+        choices: [
+          { text: 'Daalụ. Ka emesịa.', meaning: 'Thank you. See you later.', correct: true, feedback: 'Ka emesịa is see you later, for someone you will see again today.', next: 'm8' },
+          { text: 'Ụtụtụ ọma.', meaning: 'Good morning.', correct: false, feedback: 'You already said good morning. Now say see you later.', next: 'm8' },
+          { text: 'Gbaghara m.', meaning: 'Forgive me.', correct: false, feedback: 'She already said no problem. Now say see you later.', next: 'm8' },
+        ],
+      },
+      m8: { speaker: 'npc', text: 'Ka emesịa. Chukwu gozie gị.', meaning: 'See you later. God bless you.', end: true },
+    },
+  },
   // ── 1. Greeting an elder ──────────────────────────────────────────
   {
     id: 'ig-d-elder-gate',
