@@ -15,6 +15,7 @@ import { setState, useStore } from '../lib/store';
 import { markDone, syncUnit } from '../lib/progress';
 import { WritePad } from '../components/Write';
 import { PitchLine, pitchOf } from '../components/Pitch';
+import { KanaReads, readableWords } from '../components/KanaReads';
 
 export function PracticeHub({ lang, go }: { lang: LangId; go: (s: string) => void }) {
   const tiles =
@@ -161,6 +162,12 @@ export function KanaScreen({ onBack, onDrill }: { onBack: () => void; onDrill: (
           Drill all
         </Btn>
       </div>
+      {readableWords(intro).length > 0 && (
+        <Card>
+          <b>Words you can read now</b>
+          <KanaReads key={intro.length} max={8} pool={readableWords(intro)} />
+        </Card>
+      )}
       <div className="hint">Already read some rows? Mark them as known and the course skips ahead. They still come back in review, so anything shaky gets caught.</div>
       {groups.map((g) => (
         <div key={g} className="kana-group">

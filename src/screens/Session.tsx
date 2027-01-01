@@ -16,6 +16,7 @@ import { getState, liveStreak, logStudy, setState, today, useStore } from '../li
 import { AkwaGame } from './Practice';
 import { dailyListenTask, ListenTaskView } from './Listen';
 import { PitchLine, pitchOf } from '../components/Pitch';
+import { KanaReads, readableWords } from '../components/KanaReads';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRight, BookOpen, Check, CheckCircle2, Flame, Headphones, Home, Layers, MessageCircle, MoodFace, Pause, Play, Repeat, RotateCcw, Sparkles, Target, Timer, Trophy, Volume2, X } from '../components/Icon';
 import { lastDone, markDone, syncUnit } from '../lib/progress';
@@ -462,7 +463,7 @@ function secondMode(lang: LangId, it: Item): QuizMode {
   return 'recall';
 }
 
-type LearnTask = { t: 'show'; it: Item } | { t: 'quiz'; it: Item; mode: QuizMode; retry?: boolean } | { t: 'grammar' } | { t: 'rule'; rule: keyof typeof KANA_RULES };
+type LearnTask = { t: 'show'; it: Item } | { t: 'quiz'; it: Item; mode: QuizMode; retry?: boolean } | { t: 'grammar' } | { t: 'rule'; rule: keyof typeof KANA_RULES } | { t: 'kanaread' };
 
 /** Kana families taught as one rule instead of 25 separate shapes. */
 const KANA_RULES = {
@@ -523,6 +524,8 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
       if (b === 0 && grammar) out.push({ t: 'grammar' });
     }
     if (!items.length && grammar) out.push({ t: 'grammar' });
+    // New kana today: finish by reading real words made only of kana you know.
+    if (lang === 'ja' && items.some((it) => it.kind === 'k')) out.push({ t: 'kanaread' });
     return out;
   });
   const [ti, setTi] = useState<number | 'goal'>('goal');
@@ -601,6 +604,29 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
           </Btn>
         </div>
       </Pop>
+    );
+  }
+  if (task.t === 'kanaread') {
+    const pool = readableWords();
+    if (pool.length < 2) {
+      window.setTimeout(go, 0);
+      return null;
+    }
+    return (
+      <>
+        {bar}
+        <Pop k={'kr' + ti}>
+          <div className="learn">
+            <div className="badge-new">READ</div>
+            <h2>Real words you can read now</h2>
+            <div className="hint">Every word here uses only kana you have learned. Sound each one out, then tap it to check.</div>
+            <KanaReads pool={pool} />
+            <Btn big onClick={go}>
+              Done reading →
+            </Btn>
+          </div>
+        </Pop>
+      </>
     );
   }
   if (task.t === 'rule') {

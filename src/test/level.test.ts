@@ -36,3 +36,13 @@ it('Igbo stories are at the learner’s level: early ones fully taught, later on
   });
   expect(problems).toEqual([]);
 });
+
+it('every kana reading word can be read once all kana are known', async () => {
+  const { kanaWords } = await import('../content/ja/kanaWords');
+  const { readable } = await import('../components/KanaReads');
+  const all = new Set([...indexPack('ja').items.keys()]);
+  expect(kanaWords.filter(([k]) => !readable(k, all)).map(([k]) => k)).toEqual([]);
+  // and the first unit's kana already unlock some words
+  const u1 = new Set((indexPack('ja').unitItems.get(PACKS.ja.units[0].id) ?? []).filter((k) => k.includes(':k:')));
+  expect(kanaWords.filter(([k]) => readable(k, u1)).length).toBeGreaterThan(8);
+});
