@@ -12,7 +12,7 @@ export const igUnits: Unit[] = [
     words: W('nnoo', 'daalu', 'biko', 'ee', 'mba', 'otu', 'abuo', 'ato', 'ano', 'ise', 'isii', 'asaa', 'asato', 'itoolu', 'iri'),
     phrases: P('greet-all', 'kedu-ka-i-mere', 'o-di-mma', 'o-di-mma-daalu', 'daalu-nke-ukwuu', 'ka-o-di', 'num-all', 'kwuo-ya-ozo', 'jiri-nwayoo', 'aghotaghi-m'),
     grammar: ['ig-g-tones', 'ig-g-numbers'],
-    story: 'ig-s-count',
+    story: 'ig-s-hello',
   },
   {
     id: 'ig-u-2',
@@ -33,7 +33,7 @@ export const igUnits: Unit[] = [
     words: W('ututu', 'ehihie', 'mgbede', 'abali', 'taa', 'echi', 'unyaahu', 'ugbu-a', 'ubochi', 'oma', 'mma', 'ulo', 'di-be', 'nodu', 'bia'),
     phrases: P('ututu-oma', 'ehihie-oma', 'mgbede-oma', 'ka-chi-foo', 'i-boola-chi', 'ka-emesia', 'gi-kwanu', 'o-nweghi-nsogbu', 'gbaghara-m', 'chukwu-gozie-gi'),
     grammar: ['ig-g-vowel-harmony', 'ig-g-imperative'],
-    story: 'ig-s-morning',
+    story: 'ig-s-day',
   },
   {
     id: 'ig-u-4',
@@ -60,7 +60,7 @@ export const igUnits: Unit[] = [
     title: 'At the market',
     goal: 'Ask for what you want, ask the price, haggle politely and pay.',
     level: 3,
-    words: W('ahia', 'ego', 'onu-ahia', 'cho', 'tomato', 'oroma', 'unere', 'akwa-egg', 'ole', 'zuta', 'ree', 'nye', 'were', 'iri-abuo', 'nari'),
+    words: W('ahia', 'ego', 'onu-ahia', 'cho', 'tomato', 'oroma', 'unere', 'akwa-egg', 'ole', 'zuta', 'ree', 'nye', 'were', 'iri-abuo', 'nari', 'si-said', 'niile'),
     phrases: P('ole-ka-o-bu', 'ego-ole', 'belata', 'oke-onu', 'achoro-m-izuta', 'm-ga-azuta', 'nye-m-ji-abuo', 'i-nwere-ose', 'i-na-ere-ji', 'm-ga-ewere'),
     grammar: ['ig-g-nwere'],
     dialogue: 'ig-d-market',
@@ -85,7 +85,6 @@ export const igUnits: Unit[] = [
     words: W('elekere', 'izu', 'afo', 'iri-na-otu', 'iri-na-abuo', 'iri-na-ato', 'iri-na-ano', 'iri-na-ise', 'iri-na-isii', 'iri-na-asaa', 'iri-na-asato', 'iri-na-itoolu', 'oche', 'akwa-bed', 'akwa-cloth'),
     phrases: P('olee-mgbe', 'elekere-ole', 'elekere-ato', 'afo-ole', 'adi-m-afo', 'chere-m', 'were-ya', 'bia-ozo', 'cs-shopping', 'ije-oma'),
     grammar: ['ig-g-past', 'ig-g-plurals'],
-    story: 'ig-s-goat',
     reading: 'ig-r-ubochi-m',
   },
   {
@@ -106,7 +105,7 @@ export const igUnits: Unit[] = [
     level: 6,
     words: W('anwu', 'igwe', 'osisi', 'udu-mmiri', 'okochi', 'oku', 'nkita', 'nwamba', 'ewu', 'okuko', 'ehi', 'mbe', 'nnunu', 'agwo', 'oji'),
     phrases: P('mmiri-na-ezo', 'anwu-na-acha', 'o-na-ekpo-oku', 'ndo-o-ga-adi-mma', 'nwayoo', 'o-di-m-nwute', 'kola', 'cs-ulo'),
-    story: 'ig-s-tortoise',
+    story: 'ig-s-goat',
   },
   {
     id: 'ig-u-11',
@@ -126,5 +125,6 @@ export const igUnits: Unit[] = [
     words: W('ezigbo', 'uto', 'okwu', 'maka-gini', 'ojoo', 'ocha', 'ojii', 'uhie', 'odo', 'akwukwo-ndu', 'uwe', 'iko'),
     phrases: P('onye-aghala', 'onye-wetara-oji', 'egbe-bere', 'onye-ajuju', 'igwe-bu-ike', 'onwa'),
     dialogue: 'ig-d-party',
+    story: 'ig-s-tortoise',
   },
 ];

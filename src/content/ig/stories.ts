@@ -1,11 +1,157 @@
 import type { Story } from '../types';
 
 export const igStories: Story[] = [
+  // ---------- Level 1: only words and phrases taught in units 1 to 3 ----------
+  {
+    id: 'ig-s-hello',
+    title: 'Nnọọ!',
+    titleEn: 'Hello!',
+    level: 1,
+    cover: '👋🏾',
+    pages: [
+      {
+        scene: ['👧🏾', '👋🏾', '👦🏾'],
+        bg: 'day',
+        text: 'Nnọọ!',
+        meaning: 'Ada: Hello!',
+        gloss: [{ w: 'Nnọọ', m: 'hello / welcome' }],
+      },
+      {
+        scene: ['👦🏾', '💬'],
+        bg: 'day',
+        text: 'Nnọọ. Kedu ka ị mere?',
+        meaning: 'Obi: Hello. How are you?',
+        gloss: [
+          { w: 'kedu', m: 'how' },
+          { w: 'ị mere', m: 'you are doing' },
+        ],
+      },
+      {
+        scene: ['👧🏾', '😊'],
+        bg: 'day',
+        text: 'Ọ dị mma, daalụ.',
+        meaning: "Ada: I'm fine, thank you.",
+        gloss: [
+          { w: 'Ọ dị mma', m: "it's good / I'm fine" },
+          { w: 'daalụ', m: 'thank you' },
+        ],
+      },
+      {
+        scene: ['⚽', '👦🏾'],
+        bg: 'nature',
+        text: 'Otu, abụọ, atọ!',
+        meaning: 'Obi: One, two, three!',
+        gloss: [
+          { w: 'otu', m: 'one' },
+          { w: 'abụọ', m: 'two' },
+          { w: 'atọ', m: 'three' },
+        ],
+      },
+      {
+        scene: ['⚽', '👧🏾'],
+        bg: 'nature',
+        text: 'Anọ, ise!',
+        meaning: 'Ada: Four, five!',
+        gloss: [
+          { w: 'anọ', m: 'four' },
+          { w: 'ise', m: 'five' },
+        ],
+      },
+      {
+        scene: ['👧🏾', '👋🏾', '👦🏾'],
+        bg: 'day',
+        text: 'Daalụ nke ukwuu. Ka ọ dị!',
+        meaning: 'Thank you very much. Bye!',
+        gloss: [
+          { w: 'nke ukwuu', m: 'very much' },
+          { w: 'Ka ọ dị', m: 'goodbye' },
+        ],
+      },
+    ],
+    questions: [
+      { q: 'What does Obi ask?', options: ['What is your name?', 'How are you?', 'Where are you from?'], answer: 1 },
+      { q: 'How is Ada?', options: ['She is fine', 'She is tired', 'She is hungry'], answer: 0 },
+      { q: 'How far do they count?', options: ['Three', 'Five', 'Ten'], answer: 1 },
+    ],
+  },
+  {
+    id: 'ig-s-day',
+    title: 'Ụtụtụ ruo abalị',
+    titleEn: 'From morning to night',
+    level: 2,
+    cover: '🌅',
+    pages: [
+      {
+        scene: ['🌅', '👧🏾', '👩🏾'],
+        bg: 'day',
+        text: 'Ụtụtụ ọma, nne!',
+        meaning: 'Ada: Good morning, Mum!',
+        gloss: [
+          { w: 'ụtụtụ', m: 'morning' },
+          { w: 'ọma', m: 'good' },
+          { w: 'nne', m: 'mother' },
+        ],
+      },
+      {
+        scene: ['👩🏾', '😊'],
+        bg: 'home',
+        text: 'Ị bọọla chi?',
+        meaning: 'Mum: Did you wake well?',
+        gloss: [{ w: 'Ị bọọla chi', m: 'good morning (did you wake well?)' }],
+      },
+      {
+        scene: ['👧🏾'],
+        bg: 'home',
+        text: 'Ee. Gị kwanụ?',
+        meaning: 'Ada: Yes. And you?',
+        gloss: [
+          { w: 'ee', m: 'yes' },
+          { w: 'Gị kwanụ', m: 'and you?' },
+        ],
+      },
+      {
+        scene: ['☀️', '👨🏾', '👧🏾'],
+        bg: 'day',
+        text: 'Ehihie ọma, nna. Nnọọ, bịa!',
+        meaning: 'Ada: Good afternoon, Dad. Welcome, come in!',
+        gloss: [
+          { w: 'ehihie', m: 'afternoon' },
+          { w: 'nna', m: 'father' },
+          { w: 'bịa', m: 'come' },
+        ],
+      },
+      {
+        scene: ['🌇', '👵🏾', '👧🏾'],
+        bg: 'day',
+        text: 'Mgbede ọma. Kedu ka ị mere taa?',
+        meaning: 'Ada: Good evening. How are you today?',
+        gloss: [
+          { w: 'mgbede', m: 'evening' },
+          { w: 'taa', m: 'today' },
+        ],
+      },
+      {
+        scene: ['🌙', '👧🏾', '🛏️'],
+        bg: 'night',
+        text: 'Ka chi foo. Ka emesịa!',
+        meaning: 'Good night. See you later!',
+        gloss: [
+          { w: 'Ka chi foo', m: 'good night' },
+          { w: 'Ka emesịa', m: 'see you later' },
+        ],
+      },
+    ],
+    questions: [
+      { q: 'Who does Ada greet in the morning?', options: ['Her father', 'Her mother', 'Her friend'], answer: 1 },
+      { q: 'What does "Gị kwanụ?" mean?', options: ['And you?', 'Come in!', 'Good night'], answer: 0 },
+      { q: 'What does Ada say at night?', options: ['Ụtụtụ ọma', 'Ehihie ọma', 'Ka chi foo'], answer: 2 },
+    ],
+  },
   {
     id: 'ig-s-count',
     title: 'Ka anyị gụọ n\'ahịa',
     titleEn: "Let's count at the market",
-    level: 1,
+    level: 3,
     cover: '🔢',
     pages: [
       {
@@ -99,7 +245,7 @@ export const igStories: Story[] = [
     id: 'ig-s-morning',
     title: "Ụtụtụ n'ụlọ",
     titleEn: 'Morning at home',
-    level: 2,
+    level: 3,
     cover: '🌅',
     pages: [
       {
@@ -195,7 +341,7 @@ export const igStories: Story[] = [
     id: 'ig-s-ada-market',
     title: 'Ada na-aga ahịa',
     titleEn: 'Ada goes to the market',
-    level: 2,
+    level: 3,
     cover: '🧺',
     pages: [
       {
@@ -285,7 +431,7 @@ export const igStories: Story[] = [
     id: 'ig-s-goat',
     title: 'Nnamdi na ewu ya',
     titleEn: 'Nnamdi and his goat',
-    level: 4,
+    level: 6,
     cover: '🐐',
     pages: [
       {
@@ -434,7 +580,7 @@ export const igStories: Story[] = [
         bg: 'rain',
         text: 'Ọ nụrụ egbe eluigwe. Ụjọ tụrụ ya.',
         meaning: 'She heard thunder. She got scared.',
-        gloss: [
+        gloss: [{ w: 'Ụjọ tụrụ ya', m: 'fear caught her (she got scared)' }, 
           { w: 'nụrụ', m: 'heard' },
           { w: 'egbe eluigwe', m: 'thunder' },
           { w: 'ụjọ', m: 'fear' },
@@ -477,7 +623,7 @@ export const igStories: Story[] = [
     id: 'ig-s-tortoise',
     title: 'Mbe na nnụnụ',
     titleEn: 'Tortoise and the birds',
-    level: 6,
+    level: 8,
     cover: '🐢',
     pages: [
       {
@@ -485,7 +631,7 @@ export const igStories: Story[] = [
         bg: 'nature',
         text: 'Nnụnụ niile ga-aga oriri na mbara igwe.',
         meaning: 'All the birds are going to a feast in the sky.',
-        gloss: [
+        gloss: [{ w: 'ga-aga', m: 'will go' }, 
           { w: 'nnụnụ niile', m: 'all the birds' },
           { w: 'oriri', m: 'feast' },
           { w: 'mbara igwe', m: 'the sky' },
@@ -530,7 +676,7 @@ export const igStories: Story[] = [
         bg: 'day',
         text: 'Ha sị: "Nri a bụ maka unu niile."',
         meaning: 'The sky people say: "This food is for all of you."',
-        gloss: [
+        gloss: [{ w: 'unu', m: 'you all' }, 
           { w: 'nri a', m: 'this food' },
           { w: 'maka', m: 'for' },
         ],
