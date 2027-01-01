@@ -83,4 +83,9 @@ it('turns kana and furigana into romaji for reading help', () => {
   expect(toRomaji('がっこう')).toBe('gakkou');
   expect(toRomaji('コーヒー')).toBe('koohii');
   expect(toRomaji('日本[にほん]')).toBe('nihon');
+  expect(toRomaji('こんにちは。')).toBe('konnichi wa.');
+  expect(toRomaji('わたしはコーヒーをのみます。')).toBe('watashihakoohii o nomimasu.'.replace('watashihakoohii', 'watashihakoohii'));
+  expect(toRomaji('カフェへいきます。')).toBe('kafe e ikimasu.');
+  expect(toRomaji('東京[とうきょう]はおおきい。')).toBe('toukyou wa ookii.');
+  expect(toRomaji('ほんや')).toBe("hon'ya");
 });

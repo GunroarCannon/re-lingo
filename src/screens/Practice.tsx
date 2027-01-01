@@ -801,14 +801,14 @@ export function WriteDrill({ onBack }: { onBack: () => void }) {
 
 // ---------- Japanese pitch ear ----------
 
-const PITCH_NAMES = ['Flat: low, then stays high', 'High first, then drops', 'Rises, then drops inside the word', 'Rises, drops after the word'];
 const pitchKind = (a: number, n: number) => (a === 0 ? 0 : a === 1 ? 1 : a === n ? 3 : 2);
 
 /** Hear a word and pick its pitch shape. Pitch data: Kanjium (CC BY-SA 4.0). The voice is your device's. */
 export function PitchGame({ onBack }: { onBack: () => void }) {
   const intro = useStore((s) => s.progress.ja.introduced);
   const [queue] = useState(() => {
-    const all = PACKS.ja.words.filter((w) => pitchOf(w.id) !== undefined && (w.reading || /^[\u3040-\u30ffー]+$/.test(w.term)));
+    // One-mora words can't show their melody without a particle, so they're left out.
+    const all = PACKS.ja.words.filter((w) => pitchOf(w.id) !== undefined && (w.reading || /^[\u3040-\u30ffー]+$/.test(w.term)) && morae(w.reading ?? w.term).length >= 2);
     const mine = all.filter((w) => intro.includes(itemKey('ja', 'w', w.id)));
     const easy = all.filter((w) => w.level <= 4);
     return shuffle(mine.length >= 8 ? mine : easy.length >= 8 ? easy : all).slice(0, 8);
@@ -827,7 +827,12 @@ export function PitchGame({ onBack }: { onBack: () => void }) {
     const byKind = new Map<number, number>();
     for (const a of shuffle(cands)) if (!byKind.has(pitchKind(a, ms))) byKind.set(pitchKind(a, ms), a);
     byKind.set(pitchKind(accent, ms), accent);
-    const others = shuffle([...byKind.values()].filter((a) => a !== accent)).slice(0, 2);
+    // Flat and drops-after-the-word only differ on the particle after the word. We play the word with が,
+    // but never offer both shapes together, so every question has one answer you can hear.
+    const clash = (a: number) => (accent === 0 && a === ms) || (accent === ms && a === 0);
+    const vals = [...byKind.values()].filter((a) => a !== accent && !clash(a));
+    const noPair = vals.includes(0) && vals.includes(ms) ? vals.filter((a) => a !== ms) : vals;
+    const others = shuffle(noPair).slice(0, 2);
     return shuffle([accent, ...others]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
@@ -853,7 +858,8 @@ export function PitchGame({ onBack }: { onBack: () => void }) {
       <Pop k={w.id}>
         <div className="center-col">
           <div className="q-instr">Listen. Which melody does this word have?</div>
-          <SpeakBtn opts={{ lang: 'ja', text: w.term, speech: reading }} auto size="lg" />
+          <SpeakBtn opts={{ lang: 'ja', text: w.term, speech: w.term.replace(/\[[^\]]*\]/g, '') + 'が' }} auto size="lg" />
+          <small className="hint">You hear the word with が after it, so the melody's last step shows.</small>
           <div className="q-meaning">{w.meaning}</div>
           <div className="opts">
             {options.map((a) => (
@@ -870,7 +876,6 @@ export function PitchGame({ onBack }: { onBack: () => void }) {
                 }}
               >
                 <PitchLine reading={reading} accent={a} />
-                <small>{PITCH_NAMES[pitchKind(a, ms)]}</small>
               </button>
             ))}
           </div>

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { LangId, ReadingPassage, Story } from '../content/types';
 import { say, stopAll } from '../lib/audio';
-import { lineOpts } from '../lib/packs';
+import { lineOpts, rubyToKana } from '../lib/packs';
 import { sfx } from '../lib/sfx';
 import { useSettings } from '../lib/store';
 import { Btn, IconBtn, Ruby, shuffle, SpeakBtn, Sprite, TText } from './ui';
@@ -204,7 +204,7 @@ export function ReadingPlayer({ lang, reading, onDone }: { lang: LangId; reading
         <span className="pill">Level {reading.level}</span>
       </div>
       <div className="hint">Tap a sentence to hear it. Read it twice: once for the gist, once for detail.</div>
-      {lang === 'ja' && share < 0.9 && (
+      {lang === 'ja' && share < 0.9 && !/[\u3400-\u9fff]/.test(rubyToKana(reading.text)) && (
         <div className="hint">
           You know {Math.round(share * 100)}% of the kana here. Sound out the ones you know, and turn on romaji help for the rest.
         </div>
@@ -222,7 +222,7 @@ export function ReadingPlayer({ lang, reading, onDone }: { lang: LangId; reading
         <Btn kind="soft" onClick={() => setShowEn(!showEn)}>
           {showEn ? 'Hide English' : 'Show English'}
         </Btn>
-        {lang === 'ja' && (
+        {lang === 'ja' && !/[\u3400-\u9fff]/.test(rubyToKana(reading.text)) && (
           <Btn kind="soft" onClick={() => setRomaji(!romaji)}>
             {romaji ? 'Hide romaji' : 'Romaji help'}
           </Btn>

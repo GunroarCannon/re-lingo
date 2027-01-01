@@ -66,6 +66,15 @@ const loadSaved = (lang: LangId): SavedSession | null => {
     return null;
   }
 };
+/** Clears this language's saved session, and the old single one only if it was this language's. */
+function clearSaved(lang: LangId) {
+  localStorage.removeItem(skey(lang));
+  try {
+    if ((JSON.parse(localStorage.getItem(SKEY_OLD) ?? 'null') as SavedSession | null)?.lang === lang) localStorage.removeItem(SKEY_OLD);
+  } catch {
+    localStorage.removeItem(SKEY_OLD);
+  }
+}
 export const hasResumable = (lang: LangId) => !!loadSaved(lang);
 
 /** Steps that have nothing to do right now are skipped. */
@@ -235,7 +244,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
       logged.current += Math.max(0, m);
     }
     try {
-      (localStorage.removeItem(skey(lang)), localStorage.removeItem(SKEY_OLD));
+      clearSaved(lang);
     } catch {
       /* ignore */
     }
@@ -317,7 +326,7 @@ export function Session({ lang, onExit }: { lang: LangId; onExit: () => void }) 
             }}
             onExit={() => {
               try {
-                (localStorage.removeItem(skey(lang)), localStorage.removeItem(SKEY_OLD));
+                clearSaved(lang);
               } catch {
                 /* ignore */
               }
@@ -552,8 +561,9 @@ function LearnStep({ lang, onStats, onDone }: StepProps) {
       shuffle(batch).forEach((it) => out.push({ t: 'quiz', it, mode: firstMode(lang, it) }));
       // The grammar card comes after the first group, but on a kana day it waits until the kana are done,
       // so the first minutes go on reading, not on a sentence pattern.
+      const lastKana = items.map((it) => it.kind).lastIndexOf('k');
       const kanaDay = lang === 'ja' && items[0]?.kind === 'k';
-      if (grammar && (kanaDay ? b + BATCH >= items.length : b === 0)) out.push({ t: 'grammar' });
+      if (grammar && (kanaDay ? b <= lastKana && lastKana < b + BATCH : b === 0)) out.push({ t: 'grammar' });
       // New kana today: as soon as there are real words made only of kana you know, read a few.
       if (lang === 'ja' && !out.some((t) => t.t === 'kanaread') && items.slice(0, b + BATCH).some((it) => it.kind === 'k')) {
         const known = [...getState().progress.ja.introduced, ...items.slice(0, b + BATCH).map((i) => i.key)];

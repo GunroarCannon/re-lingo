@@ -8,18 +8,18 @@ export const igDialogues: Dialogue[] = [
     level: 1,
     scene: '🛒',
     npc: { name: 'Mama Uche', emoji: '👩🏾' },
-    intro: 'You stop at a fruit stall. Greet the seller, say yes to five oranges, ask her to repeat the price slowly, and thank her.',
+    intro: 'You stop at a fruit stall. Answer the seller\'s welcome, say yes to five oranges, ask her to repeat the price slowly, and thank her.',
     start: 'f1',
     nodes: {
       f1: { speaker: 'npc', text: 'Nnọọ!', meaning: 'Welcome!', next: 'f2' },
       f2: {
         speaker: 'you',
-        text: 'Nnọọ. Kedu ka ị mere?',
-        meaning: 'Hello. How are you?',
+        text: 'Daalụ. Kedu ka ị mere?',
+        meaning: 'Thank you. How are you?',
         choices: [
-          { text: 'Nnọọ. Kedu ka ị mere?', meaning: 'Hello. How are you?', correct: true, feedback: 'Answer the welcome, then ask how she is.', next: 'f3' },
+          { text: 'Daalụ. Kedu ka ị mere?', meaning: 'Thank you. How are you?', correct: true, feedback: 'Nnọọ is said to the person arriving, so thank her for the welcome and ask how she is.', next: 'f3' },
           { text: 'Ka ọ dị.', meaning: 'Goodbye.', correct: false, feedback: 'Ka ọ dị is goodbye, and you have only just arrived.', next: 'f2x' },
-          { text: 'Daalụ nke ukwuu.', meaning: 'Thank you very much.', correct: false, feedback: 'There is nothing to thank her for yet. Greet her first.', next: 'f3' },
+          { text: 'Mba.', meaning: 'No.', correct: false, feedback: 'Mba is no. She is welcoming you, so thank her.', next: 'f3' },
         ],
       },
       f2x: { speaker: 'npc', text: 'Ehee? Nnọọ!', meaning: 'Huh? Welcome!', next: 'f2' },
@@ -39,10 +39,10 @@ export const igDialogues: Dialogue[] = [
       f6: { speaker: 'npc', text: 'Ọ bụ naịra narị ise.', meaning: "It's five hundred naira. (She says it very fast.)", next: 'f7' },
       f7: {
         speaker: 'you',
-        text: 'Biko, kwuo ya ọzọ. Jiri nwayọọ.',
-        meaning: 'Please say it again. Slowly.',
+        text: 'Biko, kwuo ya ọzọ. Jiri nwayọọ kwuo.',
+        meaning: 'Please say it again. Say it slowly.',
         choices: [
-          { text: 'Biko, kwuo ya ọzọ. Jiri nwayọọ.', meaning: 'Please say it again. Slowly.', correct: true, feedback: 'The two lines that save every beginner: say it again, slowly.', next: 'f8' },
+          { text: 'Biko, kwuo ya ọzọ. Jiri nwayọọ kwuo.', meaning: 'Please say it again. Say it slowly.', correct: true, feedback: 'The two lines that save every beginner: say it again, slowly.', next: 'f8' },
           { text: 'Ee.', meaning: 'Yes.', correct: false, feedback: "You'd be agreeing to a price you didn't catch. Ask her to repeat it.", next: 'f8' },
           { text: 'Nnọọ.', meaning: 'Welcome.', correct: false, feedback: 'Nnọọ is what she says to you when you arrive.', next: 'f8' },
         ],
